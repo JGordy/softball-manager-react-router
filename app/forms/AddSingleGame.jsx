@@ -14,6 +14,7 @@ import DatePicker from "@/components/DatePicker";
 
 import FormWrapper from "./FormWrapper";
 import LocationInput from "./components/LocationInput";
+import OpponentInput from "./components/OpponentInput";
 
 import classes from "@/styles/inputs.module.css";
 
@@ -86,14 +87,10 @@ export default function AddSingleGame({
                 </>
             ) : (
                 <>
-                    <TextInput
-                        className={classes.inputs}
-                        label="Opponent's Name"
-                        name="opponent"
-                        placeholder="Who are we playing?"
-                        defaultValue={defaults.opponent}
-                        radius="md"
-                        size="md"
+                    <OpponentInput
+                        teamId={teamId}
+                        defaultValue={defaults.opponent || ""}
+                        defaultOpponentId={defaults.opponentId || ""}
                     />
                     <Radio.Group
                         mb="md"

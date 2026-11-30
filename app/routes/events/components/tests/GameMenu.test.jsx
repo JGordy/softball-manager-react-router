@@ -24,9 +24,14 @@ jest.mock("@tabler/icons-react", () => ({
 jest.mock("@/forms/AddGameResults", () => () => (
     <div data-testid="add-game-results" />
 ));
-jest.mock("@/forms/AddSingleGame", () => () => (
-    <div data-testid="add-single-game" />
-));
+jest.mock("@/forms/AddSingleGame", () =>
+    jest.fn((props) => (
+        <div
+            data-testid="add-single-game"
+            data-defaults={JSON.stringify(props.defaults)}
+        />
+    )),
+);
 
 describe("GameMenu Component", () => {
     const mockOpenModal = jest.fn();
@@ -87,10 +92,43 @@ describe("GameMenu Component", () => {
         expect(editBtn).toBeInTheDocument();
 
         fireEvent.click(editBtn);
-        // Verify openModal called for edit
+        // Verify openModal called for edit with opponent defaults
         expect(mockOpenModal).toHaveBeenCalledWith(
             expect.objectContaining({
                 title: "Update Game Details",
+            }),
+        );
+        const modalCall = mockOpenModal.mock.calls[0][0];
+        expect(modalCall.children.props.defaults).toEqual(
+            expect.objectContaining({
+                opponent: "",
+                opponentId: "",
+            }),
+        );
+    });
+
+    it("forwards opponent and opponentId defaults when editing a game", async () => {
+        render(
+            <MemoryRouter>
+                <GameMenu
+                    {...defaultProps}
+                    game={{
+                        ...defaultProps.game,
+                        opponent: "Kirkwood",
+                        opponentId: "opp1",
+                    }}
+                />
+            </MemoryRouter>,
+        );
+
+        await openMenu();
+        fireEvent.click(screen.getByText("Edit Game Details"));
+
+        const modalCall = mockOpenModal.mock.calls[0][0];
+        expect(modalCall.children.props.defaults).toEqual(
+            expect.objectContaining({
+                opponent: "Kirkwood",
+                opponentId: "opp1",
             }),
         );
     });
