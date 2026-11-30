@@ -172,6 +172,39 @@ describe("app/actions/opponents", () => {
                 mockClient,
             );
         });
+        it("reports partialSync when any game fails to sync display name on rename", async () => {
+            readDocument.mockResolvedValueOnce({
+                $id: "opp1",
+                teamId: "team1",
+                name: "Old Name",
+            });
+            listDocuments
+                .mockResolvedValueOnce({ rows: [] })
+                .mockResolvedValueOnce({
+                    rows: [
+                        { $id: "g1", seasons: "s1" },
+                        { $id: "g2", seasons: "s1" },
+                    ],
+                });
+            updateDocument
+                .mockResolvedValueOnce({ $id: "opp1", name: "New Name" })
+                .mockResolvedValueOnce({ $id: "g1" })
+                .mockRejectedValueOnce(new Error("Write failed"));
+            jest.spyOn(console, "warn").mockImplementation(() => {});
+
+            const res = await renameOpponent({
+                opponentId: "opp1",
+                name: "New Name",
+                teamId: "team1",
+                client: mockClient,
+            });
+
+            expect(res.success).toBe(true);
+            expect(res.partialSync).toBe(true);
+            expect(res.updatedGamesCount).toBe(1);
+            expect(res.failedGamesCount).toBe(1);
+            expect(res.message).toMatch(/1 game failed to update/i);
+        });
     });
 
     describe("mergeOpponents", () => {
@@ -257,7 +290,6 @@ describe("app/actions/opponents", () => {
 
         it("paginates across multiple batches when merging more than 100 games", async () => {
             const { Query } = require("node-appwrite");
-            Query.offset = jest.fn((n) => `offset(${n})`);
 
             const page1 = Array.from({ length: 100 }, (_, i) => ({
                 $id: `g${i}`,

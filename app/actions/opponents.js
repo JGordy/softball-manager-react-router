@@ -8,6 +8,7 @@ import {
 } from "@/utils/databases.js";
 import { hasBadWords } from "@/utils/badWordsApi";
 import { normalizeOpponentName } from "@/utils/opponents";
+import { listAllDocuments } from "@/utils/listAllDocuments";
 import { verifyManager } from "./utils/teamAuth.js";
 
 /**
@@ -102,35 +103,12 @@ export async function findOrCreateOpponent({ name, teamId, client }) {
  * @returns {Promise<Array<Object>>}
  */
 async function listGamesForOpponent({ teamId, opponentId, client }) {
-    const rows = [];
-    const limit = 100;
-    let offset = 0;
-
-    while (true) {
-        const queries = [
-            Query.equal("teamId", teamId),
-            Query.equal("opponentId", opponentId),
-            Query.limit(limit),
-        ];
-        if (offset > 0 && typeof Query.offset === "function") {
-            queries.push(Query.offset(offset));
-        }
-
-        const res = await listDocuments("games", queries, client);
-        const batch = res?.rows || [];
-        rows.push(...batch);
-
-        if (
-            batch.length < limit ||
-            rows.length >= (res?.total ?? rows.length) ||
-            typeof Query.offset !== "function"
-        ) {
-            break;
-        }
-        offset += batch.length;
-    }
-
-    return rows;
+    return listAllDocuments(
+        "games",
+        [Query.equal("teamId", teamId), Query.equal("opponentId", opponentId)],
+        client,
+        100,
+    );
 }
 
 /**

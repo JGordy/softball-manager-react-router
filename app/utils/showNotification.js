@@ -74,8 +74,11 @@ export function useResponseNotification(actionData) {
             }
 
             const timeoutId = setTimeout(() => {
+                const variant =
+                    actionData.variant ||
+                    (actionData.partialSync ? "warning" : "success");
                 showNotification({
-                    variant: "success",
+                    variant,
                     message: actionData.message,
                 });
             }, NOTIFICATION_DELAY);

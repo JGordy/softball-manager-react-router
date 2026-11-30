@@ -28,6 +28,7 @@ module.exports = {
             (field, value) => `Query.greaterThanEqual("${field}", "${value}")`,
         ),
         limit: jest.fn((value) => `Query.limit(${value})`),
+        offset: jest.fn((value) => `Query.offset(${value})`),
         orderDesc: jest.fn((field) => `Query.orderDesc("${field}")`),
         orderAsc: jest.fn((field) => `Query.orderAsc("${field}")`),
         cursorAfter: jest.fn((value) => `Query.cursorAfter("${value}")`),
