@@ -2,6 +2,7 @@ import { useFetcher, Link, useParams } from "react-router";
 import { Text, Group, Button } from "@mantine/core";
 import {
     IconFlag,
+    IconHistory,
     IconPlayerPlay,
     IconArrowsExchange,
     IconClipboardList,
@@ -25,6 +26,7 @@ export default function GamedayMenu({
     opponentChart,
     opponentOrderIndex,
     onOpenSelectBatterDrawer,
+    onOpenMatchups,
     opponentLineupLocked,
     menuId,
     game,
@@ -121,6 +123,16 @@ export default function GamedayMenu({
             leftSection: <IconClipboardList size={14} />,
             content: <Text>Edit Lineup</Text>,
         },
+        ...(game?.opponentId && onOpenMatchups
+            ? [
+                  {
+                      key: "previous-matchups",
+                      onClick: onOpenMatchups,
+                      leftSection: <IconHistory size={14} />,
+                      content: <Text>Previous Matchups</Text>,
+                  },
+              ]
+            : []),
         ...(gameFinal
             ? [
                   {

@@ -17,6 +17,20 @@ jest.mock("../ScoringModeNudgeDrawer", () => () => (
 ));
 
 jest.mock(
+    "@/components/MatchupHistoryDrawer",
+    () =>
+        ({ opened, opponentName, opponentId }) =>
+            opened ? (
+                <div
+                    data-testid="matchup-history-drawer"
+                    data-opponent-id={opponentId}
+                >
+                    Matchups vs {opponentName}
+                </div>
+            ) : null,
+);
+
+jest.mock(
     "../EditPlayDrawer",
     () =>
         ({ opened }) =>
@@ -708,6 +722,32 @@ describe("MobileGamedayContainer", () => {
             oppRadios.forEach((radio) => {
                 expect(radio).not.toBeChecked();
             });
+        });
+    });
+
+    describe("Matchup History Drawer", () => {
+        it("opens MatchupHistoryDrawer from GamedayMenu when game.opponentId is present", async () => {
+            render(
+                <MobileGamedayContainer
+                    game={{
+                        ...mockGame,
+                        teamId: "team1",
+                        opponent: "Kirkwood",
+                        opponentId: "opp1",
+                    }}
+                    playerChart={mockPlayerChart}
+                    team={{ ...mockTeam, $id: "team1" }}
+                    initialLogs={[]}
+                    isScorekeeper={true}
+                />,
+            );
+
+            fireEvent.click(screen.getByTestId("menu-target-icon"));
+            fireEvent.click(await screen.findByText("Previous Matchups"));
+
+            const drawer = screen.getByTestId("matchup-history-drawer");
+            expect(drawer).toHaveTextContent("Matchups vs Kirkwood");
+            expect(drawer).toHaveAttribute("data-opponent-id", "opp1");
         });
     });
 });

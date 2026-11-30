@@ -31,6 +31,13 @@ jest.mock("../ParkDetailsDrawer", () => () => (
 jest.mock("../AwardsDrawerContents", () => () => (
     <div data-testid="awards-drawer-contents" />
 ));
+jest.mock("@/components/MatchupHistoryDrawer", () => {
+    return function MockMatchupHistoryDrawer({ opened, opponentName }) {
+        return opened ? (
+            <div data-testid="matchup-history-drawer">{opponentName}</div>
+        ) : null;
+    };
+});
 
 describe("DesktopInfoPanel", () => {
     const defaultProps = {
@@ -106,5 +113,43 @@ describe("DesktopInfoPanel", () => {
         expect(
             screen.getByTestId("awards-drawer-contents"),
         ).toBeInTheDocument();
+    });
+
+    it("shows Previous Matchups row and opens MatchupHistoryDrawer when prior games exist", () => {
+        const DeferredMock = require("@/components/DeferredLoader");
+        const spy = jest
+            .spyOn(DeferredMock, "default")
+            .mockImplementation(({ children }) =>
+                children({
+                    park: null,
+                    matchupSummary: {
+                        totalGames: 2,
+                        wins: 1,
+                        losses: 1,
+                        ties: 0,
+                    },
+                }),
+            );
+
+        render(
+            <DesktopInfoPanel
+                {...defaultProps}
+                game={{
+                    ...defaultProps.game,
+                    opponentId: "opp1",
+                    opponent: "Kirkwood",
+                }}
+            />,
+        );
+
+        expect(screen.getByText("Previous Matchups")).toBeInTheDocument();
+        expect(screen.getByText("Record: 1-1 · 2 games")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByTestId("desktop-view-matchups-btn"));
+        expect(screen.getByTestId("matchup-history-drawer")).toHaveTextContent(
+            "Kirkwood",
+        );
+
+        spy.mockRestore();
     });
 });
