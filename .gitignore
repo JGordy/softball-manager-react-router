@@ -6,6 +6,7 @@
 /build/
 
 # local env files
+.env
 .env*.local
 
 # Local Netlify folder
