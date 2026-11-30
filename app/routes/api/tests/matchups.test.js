@@ -1,10 +1,15 @@
 import { loader } from "../matchups";
 import { getMatchupHistory, getMatchupGameLogs } from "@/loaders/opponents";
 import { userContext, appwriteClientContext } from "@/contexts/router";
+import { getTeamMembers } from "@/utils/teams";
 
 jest.mock("@/loaders/opponents", () => ({
     getMatchupHistory: jest.fn(),
     getMatchupGameLogs: jest.fn(),
+}));
+
+jest.mock("@/utils/teams", () => ({
+    getTeamMembers: jest.fn(),
 }));
 
 describe("matchups API", () => {
@@ -18,6 +23,9 @@ describe("matchups API", () => {
 
         mockUser = { $id: "user1" };
         mockClient = { tablesDB: {} };
+        getTeamMembers.mockResolvedValue({
+            memberships: [{ userId: "user1", roles: ["player"] }],
+        });
         localContext = {
             get: jest.fn((ctx) => {
                 if (ctx === userContext) return mockUser;
@@ -94,6 +102,19 @@ describe("matchups API", () => {
             excludeGameId: "g2",
             client: mockClient,
         });
+    });
+
+    it("returns 403 when user is not a member of the requested team", async () => {
+        getTeamMembers.mockResolvedValueOnce({ memberships: [] });
+
+        const request = new Request(
+            "http://localhost/api/matchups?teamId=t1&opponentId=opp1",
+        );
+        const response = await loader({ request, context: localContext });
+
+        expect(response.status).toBe(403);
+        expect(await response.json()).toEqual({ error: "Forbidden" });
+        expect(getMatchupHistory).not.toHaveBeenCalled();
     });
 
     it("returns 500 when loader throws", async () => {

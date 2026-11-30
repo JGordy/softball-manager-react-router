@@ -5,6 +5,43 @@ import { computeHeadToHeadSummary, resolveGameResult } from "@/utils/opponents";
 import { calculateGameStats, calculateTeamTotals } from "@/utils/stats";
 
 /**
+ * Fetches all rows for a collection/query pair using Appwrite offset pagination.
+ * Safely stops after a single page when `Query.offset` is unavailable in unit test mocks.
+ *
+ * @param {string} tableId
+ * @param {Array} baseQueries
+ * @param {Object} client
+ * @param {number} [pageSize=100]
+ * @returns {Promise<Array<Object>>}
+ */
+async function listAllDocuments(tableId, baseQueries, client, pageSize = 100) {
+    const rows = [];
+    let offset = 0;
+
+    while (true) {
+        const queries = [...baseQueries, Query.limit(pageSize)];
+        if (offset > 0 && typeof Query.offset === "function") {
+            queries.push(Query.offset(offset));
+        }
+
+        const res = await listDocuments(tableId, queries, client);
+        const batch = res?.rows || [];
+        rows.push(...batch);
+
+        if (
+            batch.length < pageSize ||
+            rows.length >= (res?.total ?? rows.length) ||
+            typeof Query.offset !== "function"
+        ) {
+            break;
+        }
+        offset += batch.length;
+    }
+
+    return rows;
+}
+
+/**
  * Determines whether a game should be included in past/completed matchup history.
  * Includes games whose date is in the past, or games explicitly marked final/scored.
  *
@@ -33,21 +70,15 @@ function isPastOrCompletedGame(game, nowMs = Date.now()) {
 export async function getTeamOpponents({ teamId, query = "", client }) {
     if (!teamId || !client) return [];
 
-    const [opponentsRes, gamesRes] = await Promise.all([
-        listDocuments(
+    const [opponents, games] = await Promise.all([
+        listAllDocuments(
             "opponents",
-            [Query.equal("teamId", teamId), Query.limit(200)],
+            [Query.equal("teamId", teamId)],
             client,
+            200,
         ),
-        listDocuments(
-            "games",
-            [Query.equal("teamId", teamId), Query.limit(250)],
-            client,
-        ),
+        listAllDocuments("games", [Query.equal("teamId", teamId)], client, 250),
     ]);
-
-    const opponents = opponentsRes?.rows || [];
-    const games = gamesRes?.rows || [];
 
     const gamesByOpponent = new Map();
     for (const game of games) {
@@ -121,18 +152,18 @@ export async function getPreviousMatchupsSummary({
     if (!teamId || !opponentId || !client) return null;
 
     try {
-        const gamesRes = await listDocuments(
+        const games = await listAllDocuments(
             "games",
             [
                 Query.equal("teamId", teamId),
                 Query.equal("opponentId", opponentId),
                 Query.orderDesc("gameDate"),
-                Query.limit(100),
             ],
             client,
+            100,
         );
 
-        const pastGames = (gamesRes?.rows || []).filter(
+        const pastGames = games.filter(
             (g) => g.$id !== excludeGameId && isPastOrCompletedGame(g),
         );
 
@@ -169,30 +200,31 @@ export async function getMatchupHistory({
         return { opponent: null, summary: null, games: [] };
     }
 
-    const [opponentDoc, gamesRes, seasonsRes] = await Promise.all([
+    const [opponentDoc, gameDocs, seasonDocs] = await Promise.all([
         readDocument("opponents", opponentId, [], client).catch(() => null),
-        listDocuments(
+        listAllDocuments(
             "games",
             [
                 Query.equal("teamId", teamId),
                 Query.equal("opponentId", opponentId),
                 Query.orderDesc("gameDate"),
-                Query.limit(100),
             ],
             client,
+            100,
         ),
-        listDocuments(
+        listAllDocuments(
             "seasons",
-            [Query.equal("teamId", teamId), Query.limit(100)],
+            [Query.equal("teamId", teamId)],
             client,
+            100,
         ),
     ]);
 
     const seasonMap = new Map(
-        (seasonsRes?.rows || []).map((s) => [s.$id, s.seasonName || ""]),
+        seasonDocs.map((s) => [s.$id, s.seasonName || ""]),
     );
 
-    const pastGameDocs = (gamesRes?.rows || []).filter(
+    const pastGameDocs = gameDocs.filter(
         (g) => g.$id !== excludeGameId && isPastOrCompletedGame(g),
     );
 
@@ -387,16 +419,13 @@ export async function getMatchupGameLogs({ gameId, client }) {
         };
     }
 
-    const [game, logsRes] = await Promise.all([
+    const [game, logs] = await Promise.all([
         readDocument("games", gameId, [], client),
-        listDocuments(
+        listAllDocuments(
             "game_logs",
-            [
-                Query.equal("gameId", gameId),
-                Query.orderAsc("$createdAt"),
-                Query.limit(200),
-            ],
+            [Query.equal("gameId", gameId), Query.orderAsc("$createdAt")],
             client,
+            200,
         ),
     ]);
 
@@ -407,6 +436,6 @@ export async function getMatchupGameLogs({ gameId, client }) {
         game,
         playerChart,
         opponentChart,
-        logs: logsRes?.rows || [],
+        logs,
     };
 }

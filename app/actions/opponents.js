@@ -46,6 +46,14 @@ export async function findOrCreateOpponent({ name, teamId, client }) {
         return existing.rows[0];
     }
 
+    if (await hasBadWords(cleanName)) {
+        const error = new Error(
+            "Opponent name contains inappropriate language. Please choose a different name.",
+        );
+        error.code = 400;
+        throw error;
+    }
+
     const permissions = [
         Permission.read(Role.team(teamId)),
         Permission.update(Role.team(teamId, "manager")),
@@ -85,7 +93,7 @@ export async function findOrCreateOpponent({ name, teamId, client }) {
 }
 
 /**
- * Lists all games for a team linked to a specific opponentId.
+ * Lists all games for a team linked to a specific opponentId using pagination.
  *
  * @param {Object} params
  * @param {string} params.teamId
@@ -94,16 +102,35 @@ export async function findOrCreateOpponent({ name, teamId, client }) {
  * @returns {Promise<Array<Object>>}
  */
 async function listGamesForOpponent({ teamId, opponentId, client }) {
-    const res = await listDocuments(
-        "games",
-        [
+    const rows = [];
+    const limit = 100;
+    let offset = 0;
+
+    while (true) {
+        const queries = [
             Query.equal("teamId", teamId),
             Query.equal("opponentId", opponentId),
-            Query.limit(250),
-        ],
-        client,
-    );
-    return res?.rows || [];
+            Query.limit(limit),
+        ];
+        if (offset > 0 && typeof Query.offset === "function") {
+            queries.push(Query.offset(offset));
+        }
+
+        const res = await listDocuments("games", queries, client);
+        const batch = res?.rows || [];
+        rows.push(...batch);
+
+        if (
+            batch.length < limit ||
+            rows.length >= (res?.total ?? rows.length) ||
+            typeof Query.offset !== "function"
+        ) {
+            break;
+        }
+        offset += batch.length;
+    }
+
+    return rows;
 }
 
 /**
@@ -227,12 +254,29 @@ export async function renameOpponent({ opponentId, name, teamId, client }) {
             opponentId,
             client,
         });
-        await batchUpdateOpponentGames(games, { opponent: cleanName }, client);
+        const updatedGamesCount = await batchUpdateOpponentGames(
+            games,
+            { opponent: cleanName },
+            client,
+        );
+        const failedGamesCount = games.length - updatedGamesCount;
+
+        if (failedGamesCount > 0) {
+            console.warn(
+                `[renameOpponent] ${failedGamesCount} of ${games.length} game(s) failed to sync opponent name for ${opponentId}.`,
+            );
+        }
 
         return {
             success: true,
             status: 200,
-            message: `Renamed opponent to "${cleanName}".`,
+            partialSync: failedGamesCount > 0,
+            updatedGamesCount,
+            failedGamesCount,
+            message:
+                failedGamesCount > 0
+                    ? `Renamed opponent to "${cleanName}", though ${failedGamesCount} game${failedGamesCount === 1 ? "" : "s"} failed to update display name.`
+                    : `Renamed opponent to "${cleanName}".`,
             opponent: updatedOpponent,
         };
     } catch (error) {
@@ -318,6 +362,21 @@ export async function mergeOpponents({
             },
             client,
         );
+
+        if (updatedGamesCount < gamesToMove.length) {
+            const failedGamesCount = gamesToMove.length - updatedGamesCount;
+            console.error(
+                `[mergeOpponents] Only ${updatedGamesCount} of ${gamesToMove.length} games updated; keeping source opponent ${sourceOpponentId}.`,
+            );
+            return {
+                success: false,
+                status: 500,
+                partialUpdate: true,
+                updatedGamesCount,
+                failedGamesCount,
+                message: `Only ${updatedGamesCount} of ${gamesToMove.length} games could be reassigned. "${sourceDoc.name}" was kept so links are not lost—please retry the merge.`,
+            };
+        }
 
         await deleteDocument("opponents", sourceOpponentId, client);
 

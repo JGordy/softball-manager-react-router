@@ -108,7 +108,7 @@ async function resolveOpponentFields({
 
     return {
         opponent: cleanName,
-        opponentId: undefined,
+        opponentId: null,
     };
 }
 
@@ -282,21 +282,14 @@ export async function createSingleGame({
 
         const resolvedSeasonId = values.seasonId || null;
 
-        let resolvedOpponent = opponent;
-        let resolvedOpponentId = undefined;
-        if (isTrackableOpponent({ eventType, opponent })) {
-            const oppResult = await resolveOpponentFields({
+        const { opponent: resolvedOpponent, opponentId: resolvedOpponentId } =
+            await resolveOpponentFields({
                 opponent,
                 opponentId: submittedOpponentId,
                 eventType,
                 teamId,
                 client,
             });
-            resolvedOpponent = oppResult.opponent;
-            if (oppResult.opponentId) {
-                resolvedOpponentId = oppResult.opponentId;
-            }
-        }
 
         const updatedGameData = {
             ...gameData,
@@ -304,7 +297,7 @@ export async function createSingleGame({
             isHomeGame: isHomeGame === "true",
             gameDate: updatedGameDate,
             opponent: resolvedOpponent,
-            ...(resolvedOpponentId !== undefined && {
+            ...(resolvedOpponentId && {
                 opponentId: resolvedOpponentId,
             }),
             teamId,
@@ -601,8 +594,11 @@ export async function updateGame({ values, eventId, client }) {
                             client,
                         );
                         resolvedTeamId = existingGame?.teamId;
-                    } catch (_err) {
-                        // Ignore read failure; fallback keeps string opponent
+                    } catch (err) {
+                        console.warn(
+                            "[updateGame] Failed to read game for teamId fallback:",
+                            err?.message || err,
+                        );
                     }
                 }
                 const oppResult = await resolveOpponentFields({
@@ -613,7 +609,13 @@ export async function updateGame({ values, eventId, client }) {
                     client,
                 });
                 dataToUpdate.opponent = oppResult.opponent;
-                if (oppResult.opponentId !== undefined) {
+                if (
+                    oppResult.opponentId ||
+                    !isTrackableOpponent({
+                        eventType: values.eventType,
+                        opponent: values.opponent,
+                    })
+                ) {
                     dataToUpdate.opponentId = oppResult.opponentId;
                 }
             }

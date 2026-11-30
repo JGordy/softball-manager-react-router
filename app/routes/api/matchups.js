@@ -1,5 +1,7 @@
+import { Query } from "node-appwrite";
 import { getMatchupHistory, getMatchupGameLogs } from "@/loaders/opponents";
 import { userContext, appwriteClientContext } from "@/contexts/router";
+import { getTeamMembers } from "@/utils/teams";
 
 /**
  * Resource route returning previous matchup history or lazy-loaded game logs
@@ -37,6 +39,14 @@ export async function loader({ request, context }) {
                 { error: "teamId and opponentId (or gameId) are required" },
                 { status: 400 },
             );
+        }
+
+        const memberships = await getTeamMembers({
+            teamId,
+            queries: [Query.equal("userId", [user.$id])],
+        });
+        if (!memberships?.memberships?.length) {
+            return Response.json({ error: "Forbidden" }, { status: 403 });
         }
 
         const history = await getMatchupHistory({

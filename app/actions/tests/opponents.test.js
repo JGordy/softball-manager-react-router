@@ -94,6 +94,21 @@ describe("app/actions/opponents", () => {
                 mockClient,
             );
         });
+
+        it("rejects offensive opponent names before creating a new record", async () => {
+            listDocuments.mockResolvedValueOnce({ rows: [] });
+            hasBadWords.mockResolvedValueOnce(true);
+
+            await expect(
+                findOrCreateOpponent({
+                    name: "BadWord Team",
+                    teamId: "team1",
+                    client: mockClient,
+                }),
+            ).rejects.toMatchObject({ code: 400 });
+
+            expect(createDocument).not.toHaveBeenCalled();
+        });
     });
 
     describe("renameOpponent", () => {
@@ -196,6 +211,87 @@ describe("app/actions/opponents", () => {
                 },
                 mockClient,
             );
+            expect(deleteDocument).toHaveBeenCalledWith(
+                "opponents",
+                "opp_src",
+                mockClient,
+            );
+        });
+
+        it("keeps source opponent and returns error when any game update fails", async () => {
+            readDocument
+                .mockResolvedValueOnce({
+                    $id: "opp_src",
+                    teamId: "team1",
+                    name: "Grant Park Borrachos",
+                })
+                .mockResolvedValueOnce({
+                    $id: "opp_tgt",
+                    teamId: "team1",
+                    name: "Grant Park - Borrachos",
+                });
+            listDocuments.mockResolvedValueOnce({
+                rows: [
+                    { $id: "g1", seasons: "s1" },
+                    { $id: "g2", seasons: "s1" },
+                ],
+                total: 2,
+            });
+            updateDocument
+                .mockResolvedValueOnce({ $id: "g1" })
+                .mockRejectedValueOnce(new Error("Write failed"));
+
+            const res = await mergeOpponents({
+                sourceOpponentId: "opp_src",
+                targetOpponentId: "opp_tgt",
+                teamId: "team1",
+                client: mockClient,
+            });
+
+            expect(res.success).toBe(false);
+            expect(res.partialUpdate).toBe(true);
+            expect(res.updatedGamesCount).toBe(1);
+            expect(res.failedGamesCount).toBe(1);
+            expect(deleteDocument).not.toHaveBeenCalled();
+        });
+
+        it("paginates across multiple batches when merging more than 100 games", async () => {
+            const { Query } = require("node-appwrite");
+            Query.offset = jest.fn((n) => `offset(${n})`);
+
+            const page1 = Array.from({ length: 100 }, (_, i) => ({
+                $id: `g${i}`,
+                seasons: "s1",
+            }));
+            const page2 = [{ $id: "g100", seasons: "s1" }];
+
+            readDocument
+                .mockResolvedValueOnce({
+                    $id: "opp_src",
+                    teamId: "team1",
+                    name: "Old",
+                })
+                .mockResolvedValueOnce({
+                    $id: "opp_tgt",
+                    teamId: "team1",
+                    name: "Target",
+                });
+            listDocuments
+                .mockResolvedValueOnce({ rows: page1, total: 101 })
+                .mockResolvedValueOnce({ rows: page2, total: 101 });
+            updateDocument.mockResolvedValue({ ok: true });
+            deleteDocument.mockResolvedValueOnce({});
+
+            const res = await mergeOpponents({
+                sourceOpponentId: "opp_src",
+                targetOpponentId: "opp_tgt",
+                teamId: "team1",
+                client: mockClient,
+            });
+
+            expect(res.success).toBe(true);
+            expect(res.updatedGamesCount).toBe(101);
+            expect(Query.offset).toHaveBeenCalledWith(100);
             expect(deleteDocument).toHaveBeenCalledWith(
                 "opponents",
                 "opp_src",
