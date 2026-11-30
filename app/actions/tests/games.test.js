@@ -34,6 +34,14 @@ jest.mock("@/actions/parks", () => ({
     findOrCreatePark: jest.fn(),
 }));
 
+jest.mock("@/actions/opponents", () => ({
+    findOrCreateOpponent: jest.fn().mockResolvedValue({
+        $id: "opp1",
+        name: "Team A",
+        normalizedName: "team a",
+    }),
+}));
+
 jest.mock("../recap.js", () => ({
     generateGameRecapBackground: jest.fn().mockResolvedValue({}),
 }));
@@ -127,6 +135,7 @@ describe("Games Actions", () => {
                     isHomeGame: true,
                     gameDate: "2024-01-01T10:00",
                     opponent: "Team A",
+                    opponentId: "opp1",
                     location: null,
                     parkId: null,
                     teamId: "team1",

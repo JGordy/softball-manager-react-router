@@ -13,6 +13,8 @@ import { hasBadWords } from "@/utils/badWordsApi";
 import { getNotifiableTeamMembers } from "@/utils/teams.js";
 
 import { findOrCreatePark } from "@/actions/parks";
+import { findOrCreateOpponent } from "@/actions/opponents";
+import { isTrackableOpponent, normalizeOpponentName } from "@/utils/opponents";
 
 import { getTeamMembers } from "@/utils/teams.js";
 import { createAdminClient } from "@/utils/appwrite/server";
@@ -35,6 +37,79 @@ function computeResult(score, opponentScore) {
     if (a > b) return "won";
     if (a < b) return "lost";
     return "tie";
+}
+
+/**
+ * Resolves `opponent` and `opponentId` fields for createSingleGame / updateGame.
+ * Links an existing opponent by ID when its name matches, or finds/creates a
+ * team-scoped opponent document when a new name is entered.
+ *
+ * @param {Object} params
+ * @param {string} [params.opponent] - Submitted opponent name.
+ * @param {string} [params.opponentId] - Submitted opponent ID (if selected from combobox).
+ * @param {string} [params.eventType] - Event type.
+ * @param {string} [params.teamId] - Owning team ID.
+ * @param {Object} params.client - Session Appwrite client.
+ * @returns {Promise<{opponent: string|null, opponentId: string|null}>}
+ */
+async function resolveOpponentFields({
+    opponent,
+    opponentId,
+    eventType,
+    teamId,
+    client,
+}) {
+    if (!isTrackableOpponent({ eventType, opponent })) {
+        return {
+            opponent: opponent ? String(opponent).trim() : null,
+            opponentId: null,
+        };
+    }
+
+    const cleanName = String(opponent).trim().replace(/\s+/g, " ");
+    const normalizedInput = normalizeOpponentName(cleanName);
+
+    if (opponentId && teamId) {
+        try {
+            const existing = await readDocument(
+                "opponents",
+                opponentId,
+                [],
+                client,
+            );
+            if (
+                existing &&
+                existing.teamId === teamId &&
+                existing.normalizedName === normalizedInput
+            ) {
+                return {
+                    opponent: existing.name,
+                    opponentId: existing.$id,
+                };
+            }
+        } catch (_err) {
+            // Fall through to findOrCreateOpponent if ID cannot be read
+        }
+    }
+
+    if (teamId) {
+        const oppDoc = await findOrCreateOpponent({
+            name: cleanName,
+            teamId,
+            client,
+        });
+        if (oppDoc?.$id) {
+            return {
+                opponent: oppDoc.name,
+                opponentId: oppDoc.$id,
+            };
+        }
+    }
+
+    return {
+        opponent: cleanName,
+        opponentId: undefined,
+    };
 }
 
 /**
@@ -116,6 +191,7 @@ export async function createSingleGame({
         gameTime,
         isHomeGame,
         opponent,
+        opponentId: submittedOpponentId,
         teamId: valuesTeamId,
         locationDetails,
         eventType,
@@ -206,12 +282,31 @@ export async function createSingleGame({
 
         const resolvedSeasonId = values.seasonId || null;
 
+        let resolvedOpponent = opponent;
+        let resolvedOpponentId = undefined;
+        if (isTrackableOpponent({ eventType, opponent })) {
+            const oppResult = await resolveOpponentFields({
+                opponent,
+                opponentId: submittedOpponentId,
+                eventType,
+                teamId,
+                client,
+            });
+            resolvedOpponent = oppResult.opponent;
+            if (oppResult.opponentId) {
+                resolvedOpponentId = oppResult.opponentId;
+            }
+        }
+
         const updatedGameData = {
             ...gameData,
             location,
             isHomeGame: isHomeGame === "true",
             gameDate: updatedGameDate,
-            opponent,
+            opponent: resolvedOpponent,
+            ...(resolvedOpponentId !== undefined && {
+                opponentId: resolvedOpponentId,
+            }),
             teamId,
             parkId,
             eventType: eventType || "game",
@@ -484,6 +579,44 @@ export async function updateGame({ values, eventId, client }) {
                 message:
                     "Opponent name contains inappropriate language. Please choose a different name.",
             };
+        }
+
+        // Resolve opponent / opponentId when opponent fields are submitted
+        const hasOpponentField =
+            Object.prototype.hasOwnProperty.call(values, "opponent") ||
+            Object.prototype.hasOwnProperty.call(values, "opponentId");
+
+        if (hasOpponentField) {
+            if (!values.opponent || values.opponent.trim() === "") {
+                dataToUpdate.opponent = null;
+                dataToUpdate.opponentId = null;
+            } else {
+                let resolvedTeamId = values.teamId;
+                if (!resolvedTeamId && eventId && client) {
+                    try {
+                        const existingGame = await readDocument(
+                            "games",
+                            eventId,
+                            [],
+                            client,
+                        );
+                        resolvedTeamId = existingGame?.teamId;
+                    } catch (_err) {
+                        // Ignore read failure; fallback keeps string opponent
+                    }
+                }
+                const oppResult = await resolveOpponentFields({
+                    opponent: values.opponent,
+                    opponentId: values.opponentId,
+                    eventType: values.eventType,
+                    teamId: resolvedTeamId,
+                    client,
+                });
+                dataToUpdate.opponent = oppResult.opponent;
+                if (oppResult.opponentId !== undefined) {
+                    dataToUpdate.opponentId = oppResult.opponentId;
+                }
+            }
         }
 
         const gameDetails = await updateDocument(

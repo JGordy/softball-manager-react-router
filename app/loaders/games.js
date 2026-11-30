@@ -5,6 +5,7 @@ import { parsePlayerChart } from "@/routes/gameday/utils/gamedayUtils";
 import { createAdminClient } from "@/utils/appwrite/server";
 import { getWeatherData } from "@/utils/weather.js";
 import { joinAchievements } from "@/utils/achievements.server";
+import { getPreviousMatchupsSummary } from "@/loaders/opponents";
 
 /**
  * Enriches a parsed player chart with jersey numbers from team preferences.
@@ -168,7 +169,16 @@ async function loadGameBase({ eventId, client }) {
     }
 }
 
-function makeDeferredData({ eventId, userIds, parkId, options = {}, client }) {
+function makeDeferredData({
+    eventId,
+    userIds,
+    parkId,
+    teamId,
+    opponentId,
+    eventType,
+    options = {},
+    client,
+}) {
     const {
         includePlayers = true,
         includePark = true,
@@ -177,6 +187,7 @@ function makeDeferredData({ eventId, userIds, parkId, options = {}, client }) {
         includeVotes = true,
         includeLogs = true,
         includeAchievements = true,
+        includeMatchupSummary = true,
     } = options;
 
     // Batch fetch all users in a single query instead of individual queries
@@ -224,6 +235,22 @@ function makeDeferredData({ eventId, userIds, parkId, options = {}, client }) {
           )
         : Promise.resolve([]);
 
+    const shouldLoadMatchup =
+        includeMatchupSummary &&
+        Boolean(teamId) &&
+        Boolean(opponentId) &&
+        eventType !== "practice" &&
+        eventType !== "team_hangout";
+
+    const matchupSummaryPromise = shouldLoadMatchup
+        ? getPreviousMatchupsSummary({
+              teamId,
+              opponentId,
+              excludeGameId: eventId,
+              client,
+          })
+        : Promise.resolve(null);
+
     return {
         players: playersPromise,
         park: parkPromise,
@@ -232,6 +259,7 @@ function makeDeferredData({ eventId, userIds, parkId, options = {}, client }) {
         votes: votesPromise,
         logs: logsPromise,
         achievements: achievementsPromise,
+        matchupSummary: matchupSummaryPromise,
     };
 }
 
@@ -350,6 +378,9 @@ export async function getEventById({ eventId, client, ...options }) {
         eventId,
         userIds: allUserIds,
         parkId,
+        teamId: game.teamId || teams[0]?.$id,
+        opponentId: game.opponentId,
+        eventType: game.eventType,
         options: deferredOptions,
         client: client,
     });
