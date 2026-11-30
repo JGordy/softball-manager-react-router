@@ -424,5 +424,11 @@ describe("databases utility", () => {
                 consoleErrorSpy.mockRestore();
             });
         });
+
+        describe("collections", () => {
+            it("includes the opponents collection key", () => {
+                expect(collections.opponents).toBe("opponents");
+            });
+        });
     });
 });
