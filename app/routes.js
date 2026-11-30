@@ -60,6 +60,8 @@ export default [
         // Api routes
         route("/api/lineup", "routes/api/generate/lineup.js"),
         route("/api/stats", "routes/api/stats.js"),
+        route("/api/opponents", "routes/api/opponents.js"),
+        route("/api/matchups", "routes/api/matchups.js"),
         route("/api/agreements", "routes/api/agreements.js"),
         route("/api/push-target", "routes/api/push-target.js"),
         route("/api/resend-verification", "routes/api/resend-verification.js"),

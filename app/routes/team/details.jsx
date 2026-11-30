@@ -38,9 +38,11 @@ import {
     syncInvitedPlayersServer,
 } from "@/actions/invitations";
 import { convertGuestToMember } from "@/actions/guests";
+import { renameOpponent, mergeOpponents } from "@/actions/opponents";
 
 import { getTeamById } from "@/loaders/teams";
 import { getTeamGuestPlayers } from "@/loaders/guests";
+import { getTeamOpponents } from "@/loaders/opponents";
 
 import { useResponseNotification } from "@/utils/showNotification";
 
@@ -87,15 +89,19 @@ export async function loader({ request, params, context }) {
     }
 
     const teamDataResult = await getTeamById({ teamId, client });
-    const guestPlayers = await getTeamGuestPlayers({
-        teamId,
-        client,
-        teamLogs: teamDataResult?.teamLogs,
-    });
+    const [guestPlayers, opponents] = await Promise.all([
+        getTeamGuestPlayers({
+            teamId,
+            client,
+            teamLogs: teamDataResult?.teamLogs,
+        }),
+        getTeamOpponents({ teamId, client }).catch(() => []),
+    ]);
 
     return {
         ...teamDataResult,
         guestPlayers,
+        opponents,
     };
 }
 
@@ -207,6 +213,24 @@ export async function action({ request, params, context }) {
         return createSingleGame({ values, teamId, client });
     }
 
+    if (_action === "rename-opponent") {
+        return renameOpponent({
+            opponentId: values.opponentId,
+            name: values.name,
+            teamId,
+            client,
+        });
+    }
+
+    if (_action === "merge-opponents") {
+        return mergeOpponents({
+            sourceOpponentId: values.sourceOpponentId,
+            targetOpponentId: values.targetOpponentId,
+            teamId,
+            client,
+        });
+    }
+
     if (_action === "update-role") {
         return updateMemberRole({ values, teamId, client });
     }
@@ -302,6 +326,7 @@ export default function TeamDetails({ actionData, loaderData }) {
         teamLogs,
         isArchiveView,
         guestPlayers = [],
+        opponents = [],
     } = loaderData;
 
     const userId = user && user.$id;
@@ -326,6 +351,7 @@ export default function TeamDetails({ actionData, loaderData }) {
                             ownerView={ownerView}
                             players={players}
                             guestPlayers={guestPlayers}
+                            opponents={opponents}
                         />
                     </Box>
                 )}
@@ -398,9 +424,11 @@ export default function TeamDetails({ actionData, loaderData }) {
 export function shouldRevalidate({
     currentUrl,
     nextUrl,
+    formMethod,
     defaultShouldRevalidate,
 }) {
     if (
+        !formMethod &&
         currentUrl.pathname === nextUrl.pathname &&
         currentUrl.search === nextUrl.search
     ) {

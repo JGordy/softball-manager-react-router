@@ -24,6 +24,7 @@ export const collections = {
     platform_benchmarks:
         process.env.APPWRITE_PLATFORM_BENCHMARKS_COLLECTION_ID ||
         "platform_benchmarks",
+    opponents: process.env.APPWRITE_OPPONENTS_COLLECTION_ID || "opponents",
 };
 
 // Helper function to create a document

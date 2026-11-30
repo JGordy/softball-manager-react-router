@@ -41,6 +41,7 @@ import EditPlayDrawer from "./EditPlayDrawer";
 import SelectOpponentBatterDrawer from "./SelectOpponentBatterDrawer";
 import ScoringModeNudgeDrawer from "./ScoringModeNudgeDrawer";
 import ShareUrlButton from "@/components/ShareUrlButton";
+import MatchupHistoryDrawer from "@/components/MatchupHistoryDrawer";
 import GameRecapView from "./GameRecapView";
 
 import OnboardingTour from "@/components/OnboardingTour";
@@ -185,6 +186,8 @@ export default function MobileGamedayContainer({
         selectBatterOpened,
         { open: openSelectBatter, close: closeSelectBatter },
     ] = useDisclosure(false);
+    const [matchupsOpened, { open: openMatchups, close: closeMatchups }] =
+        useDisclosure(false);
 
     const previousLog = useMemo(() => {
         if (!editLog) return null;
@@ -242,6 +245,7 @@ export default function MobileGamedayContainer({
                             opponentChart={opponentChart}
                             opponentOrderIndex={opponentOrderIndex}
                             onOpenSelectBatterDrawer={openSelectBatter}
+                            onOpenMatchups={openMatchups}
                             opponentLineupLocked={game.opponentLineupLocked}
                             game={game}
                             inning={inning}
@@ -705,6 +709,18 @@ export default function MobileGamedayContainer({
                 <ScoringModeNudgeDrawer
                     opponentScoringMode={opponentScoringMode}
                     onSwitchMode={toggleOpponentScoringMode}
+                />
+            )}
+
+            {game.opponentId && (
+                <MatchupHistoryDrawer
+                    opened={matchupsOpened}
+                    onClose={closeMatchups}
+                    teamId={game.teamId || team?.$id}
+                    teamName={team?.name || "Us"}
+                    opponentId={game.opponentId}
+                    opponentName={game.opponent || "Opponent"}
+                    excludeGameId={game.$id}
                 />
             )}
         </Stack>

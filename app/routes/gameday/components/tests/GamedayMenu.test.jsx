@@ -218,4 +218,17 @@ describe("GamedayMenu", () => {
         expect(submittedLineup[0].$id).toBe("OPP_BAT_1");
         expect(submittedLineup[1].$id).toBe("OPP_BAT_2");
     });
+
+    it("renders Previous Matchups option when opponentId and onOpenMatchups are provided", () => {
+        const mockOpenMatchups = jest.fn();
+        renderMenu({
+            game: { teamId: "t1", opponentId: "opp1" },
+            onOpenMatchups: mockOpenMatchups,
+        });
+
+        const btn = screen.getByText("Previous Matchups");
+        expect(btn).toBeInTheDocument();
+        fireEvent.click(btn);
+        expect(mockOpenMatchups).toHaveBeenCalled();
+    });
 });

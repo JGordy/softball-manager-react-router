@@ -50,6 +50,8 @@ export default function GameMenu({
                     action="update-game"
                     actionRoute={`/events/${game.$id}`}
                     defaults={{
+                        opponent: game.opponent ?? "",
+                        opponentId: game.opponentId ?? "",
                         isHomeGame: game.isHomeGame,
                         gameTime: formatForViewerTime(
                             game.gameDate,

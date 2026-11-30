@@ -1,17 +1,21 @@
-import { Box, Button, Group, Skeleton } from "@mantine/core";
+import { Box, Button, Card, Badge, Group, Skeleton, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
     IconUsersGroup,
     IconTrophy,
     IconMapPin,
     IconCalendar,
+    IconHistory,
+    IconArrowUpRight,
 } from "@tabler/icons-react";
 
 import DeferredLoader from "@/components/DeferredLoader";
+import MatchupHistoryDrawer from "@/components/MatchupHistoryDrawer";
 
 import addPlayerAvailability from "@/utils/addPlayerAvailability";
 import { trackEvent } from "@/utils/analytics";
 
+import CardSection from "./CardSection";
 import DetailsCard from "./DetailsCard";
 import GamedayCard from "./GamedayCard";
 import WeatherCard from "./WeatherCard";
@@ -59,6 +63,7 @@ export default function MobileEventDetailsView({
         useDisclosure(false);
     const [calendarDrawerOpened, calendarDrawerHandlers] = useDisclosure(false);
     const [locationDrawerOpened, locationDrawerHandlers] = useDisclosure(false);
+    const [matchupsDrawerOpened, matchupsDrawerHandlers] = useDisclosure(false);
 
     return (
         <>
@@ -284,6 +289,67 @@ export default function MobileEventDetailsView({
                     />
                 )}
 
+                {game.opponentId &&
+                    game.eventType !== "practice" &&
+                    game.eventType !== "team_hangout" && (
+                        <DeferredLoader
+                            resolve={deferredData}
+                            fallback={null}
+                            errorElement={null}
+                        >
+                            {({ matchupSummary }) =>
+                                matchupSummary?.totalGames > 0 ? (
+                                    <Card
+                                        radius="lg"
+                                        padding="md"
+                                        mt="md"
+                                        py="5px"
+                                        data-testid="matchups-card"
+                                    >
+                                        <Group justify="space-between" mt="xs">
+                                            <Text size="sm">
+                                                Previous Matchups
+                                            </Text>
+                                            <Badge
+                                                color="lime"
+                                                variant="light"
+                                                size="sm"
+                                            >
+                                                {`${matchupSummary.wins}-${matchupSummary.losses}${matchupSummary.ties ? `-${matchupSummary.ties}` : ""}`}
+                                            </Badge>
+                                        </Group>
+                                        <CardSection
+                                            onClick={() => {
+                                                matchupsDrawerHandlers.open();
+                                                trackEvent(
+                                                    "view-matchups-card",
+                                                    { eventId: game.$id },
+                                                );
+                                            }}
+                                            heading={`vs ${game.opponent || "Opponent"}`}
+                                            leftSection={
+                                                <IconHistory size={20} />
+                                            }
+                                            rightSection={
+                                                <IconArrowUpRight size={18} />
+                                            }
+                                            subHeading={
+                                                <Text
+                                                    size="xs"
+                                                    ml="28px"
+                                                    mt="2px"
+                                                    c="dimmed"
+                                                >
+                                                    {`View ${matchupSummary.totalGames} past ${matchupSummary.totalGames === 1 ? "game" : "games"}, lineups, and logs.`}
+                                                </Text>
+                                            }
+                                        />
+                                    </Card>
+                                ) : null
+                            }
+                        </DeferredLoader>
+                    )}
+
                 <RosterDetails
                     game={game}
                     managerView={managerView}
@@ -316,6 +382,21 @@ export default function MobileEventDetailsView({
                 onClose={locationDrawerHandlers.close}
                 deferredData={deferredData}
             />
+
+            {/* Previous Matchups Drawer */}
+            {game.opponentId &&
+                game.eventType !== "practice" &&
+                game.eventType !== "team_hangout" && (
+                    <MatchupHistoryDrawer
+                        opened={matchupsDrawerOpened}
+                        onClose={matchupsDrawerHandlers.close}
+                        teamId={game.teamId || team?.$id}
+                        teamName={team?.name || "Us"}
+                        opponentId={game.opponentId}
+                        opponentName={game.opponent || "Opponent"}
+                        excludeGameId={game.$id}
+                    />
+                )}
         </>
     );
 }

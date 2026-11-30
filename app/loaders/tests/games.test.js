@@ -17,7 +17,12 @@ jest.mock("@/utils/weather", () => ({
     getWeatherData: jest.fn(),
 }));
 
+jest.mock("@/loaders/opponents", () => ({
+    getPreviousMatchupsSummary: jest.fn(),
+}));
+
 import { createAdminClient } from "@/utils/appwrite/server";
+import { getPreviousMatchupsSummary } from "@/loaders/opponents";
 
 describe("Games Loader", () => {
     const mockSessionClient = { tablesDB: { id: "mock-session-db" } };
@@ -255,6 +260,83 @@ describe("Games Loader", () => {
             expect(user1.role).toBe("manager");
             expect(user3.role).toBe("scorekeeper");
             expect(user4.role).toBe("player");
+        });
+
+        it("loads matchupSummary in deferredData for opponent games and skips for practice", async () => {
+            const mockSummary = {
+                opponentId: "opp1",
+                totalGames: 3,
+                wins: 2,
+                losses: 1,
+            };
+            getPreviousMatchupsSummary.mockResolvedValueOnce(mockSummary);
+
+            const mockSeason = { $id: "season1", teams: ["team1"] };
+            createAdminClient.mockReturnValue({
+                teams: {
+                    listMemberships: jest
+                        .fn()
+                        .mockResolvedValue({ memberships: [] }),
+                    getPrefs: jest.fn().mockResolvedValue({}),
+                },
+            });
+            listDocuments.mockResolvedValue({ rows: [], total: 0 });
+
+            // Regular game with opponentId
+            readDocument
+                .mockResolvedValueOnce({
+                    $id: "game1",
+                    teamId: "team1",
+                    opponentId: "opp1",
+                    eventType: "game",
+                    gameDate: "2026-05-17T17:15:00Z",
+                    playerChart: null,
+                    seasons: "season1",
+                })
+                .mockResolvedValueOnce(mockSeason)
+                .mockResolvedValueOnce({ $id: "team1", name: "Team 1" })
+                .mockResolvedValue({ latitude: 0, longitude: 0 });
+
+            const gameResult = await getEventById({
+                eventId: "game1",
+                client: mockSessionClient,
+            });
+
+            expect(getPreviousMatchupsSummary).toHaveBeenCalledWith({
+                teamId: "team1",
+                opponentId: "opp1",
+                excludeGameId: "game1",
+                client: mockSessionClient,
+            });
+            await expect(
+                gameResult.deferredData.matchupSummary,
+            ).resolves.toEqual(mockSummary);
+
+            // Practice event should skip matchup summary
+            getPreviousMatchupsSummary.mockClear();
+            readDocument
+                .mockResolvedValueOnce({
+                    $id: "practice1",
+                    teamId: "team1",
+                    opponentId: null,
+                    eventType: "practice",
+                    gameDate: "2026-05-18T17:15:00Z",
+                    playerChart: null,
+                    seasons: "season1",
+                })
+                .mockResolvedValueOnce(mockSeason)
+                .mockResolvedValueOnce({ $id: "team1", name: "Team 1" })
+                .mockResolvedValue({ latitude: 0, longitude: 0 });
+
+            const practiceResult = await getEventById({
+                eventId: "practice1",
+                client: mockSessionClient,
+            });
+
+            expect(getPreviousMatchupsSummary).not.toHaveBeenCalled();
+            await expect(
+                practiceResult.deferredData.matchupSummary,
+            ).resolves.toBeNull();
         });
     });
 

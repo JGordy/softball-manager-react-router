@@ -140,6 +140,25 @@ describe("showNotification utility", () => {
             );
         });
 
+        it("should show warning notification when actionData has partialSync", () => {
+            const actionData = {
+                success: true,
+                partialSync: true,
+                message: "Renamed opponent, though 1 game failed to sync.",
+            };
+
+            renderHook(() => useResponseNotification(actionData));
+            jest.advanceTimersByTime(1500);
+
+            expect(notifications.show).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    message: "Renamed opponent, though 1 game failed to sync.",
+                    title: "Warning",
+                    color: "orange",
+                }),
+            );
+        });
+
         it("should call trackEvent if event data is provided", () => {
             const actionData = {
                 success: true,

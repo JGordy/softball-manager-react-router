@@ -83,15 +83,21 @@ describe("AddSingleGame", () => {
     it("populates fields with defaults", () => {
         const defaults = {
             opponent: "The Avengers",
+            opponentId: "opp123",
             isHomeGame: "true",
             location: "Central Park",
             locationNotes: "Field 3",
         };
 
-        render(<AddSingleGame defaults={defaults} teamId="team123" />);
+        const { container } = render(
+            <AddSingleGame defaults={defaults} teamId="team123" />,
+        );
 
         expect(screen.getByLabelText(/opponent's name/i)).toHaveValue(
             "The Avengers",
+        );
+        expect(container.querySelector('input[name="opponentId"]')).toHaveValue(
+            "opp123",
         );
         expect(screen.getByLabelText("Home")).toBeChecked();
         expect(screen.getByLabelText("Location")).toHaveValue("Central Park");

@@ -22,6 +22,9 @@ jest.mock("@/loaders/teams");
 jest.mock("@/loaders/guests", () => ({
     getTeamGuestPlayers: jest.fn().mockResolvedValue([]),
 }));
+jest.mock("@/loaders/opponents", () => ({
+    getTeamOpponents: jest.fn().mockResolvedValue([]),
+}));
 jest.mock("@/actions/games");
 jest.mock("@/actions/users");
 jest.mock("@/actions/seasons");
@@ -29,6 +32,10 @@ jest.mock("@/actions/teams");
 jest.mock("@/actions/invitations");
 jest.mock("@/actions/guests", () => ({
     convertGuestToMember: jest.fn().mockResolvedValue({ success: true }),
+}));
+jest.mock("@/actions/opponents", () => ({
+    renameOpponent: jest.fn().mockResolvedValue({ success: true }),
+    mergeOpponents: jest.fn().mockResolvedValue({ success: true }),
 }));
 jest.mock("@/utils/showNotification");
 jest.mock("@/utils/appwrite/server", () => ({
@@ -286,6 +293,50 @@ describe("TeamDetails Route", () => {
                     firstName: "John",
                     lastName: "Doe",
                     gender: "Male",
+                }),
+            );
+        });
+
+        it("calls renameOpponent and mergeOpponents actions", async () => {
+            const opponentsActions = require("@/actions/opponents");
+
+            const renameData = new FormData();
+            renameData.append("_action", "rename-opponent");
+            renameData.append("opponentId", "opp1");
+            renameData.append("name", "Kirkwood Hawks");
+            await action({
+                request: {
+                    formData: () => Promise.resolve(renameData),
+                    headers: { get: jest.fn() },
+                },
+                params,
+                context: mockContext,
+            });
+            expect(opponentsActions.renameOpponent).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    opponentId: "opp1",
+                    name: "Kirkwood Hawks",
+                    teamId: "team1",
+                }),
+            );
+
+            const mergeData = new FormData();
+            mergeData.append("_action", "merge-opponents");
+            mergeData.append("sourceOpponentId", "opp1");
+            mergeData.append("targetOpponentId", "opp2");
+            await action({
+                request: {
+                    formData: () => Promise.resolve(mergeData),
+                    headers: { get: jest.fn() },
+                },
+                params,
+                context: mockContext,
+            });
+            expect(opponentsActions.mergeOpponents).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    sourceOpponentId: "opp1",
+                    targetOpponentId: "opp2",
+                    teamId: "team1",
                 }),
             );
         });
@@ -583,6 +634,17 @@ describe("TeamDetails Route", () => {
             const result = shouldRevalidate({
                 currentUrl: new URL("http://localhost/team/team1"),
                 nextUrl: new URL("http://localhost/team/team2"),
+                defaultShouldRevalidate: true,
+            });
+            expect(result).toBe(true);
+        });
+
+        it("returns defaultShouldRevalidate after a form submission on the same URL", () => {
+            const { shouldRevalidate } = require("../details");
+            const result = shouldRevalidate({
+                currentUrl: new URL("http://localhost/team/team1"),
+                nextUrl: new URL("http://localhost/team/team1"),
+                formMethod: "POST",
                 defaultShouldRevalidate: true,
             });
             expect(result).toBe(true);

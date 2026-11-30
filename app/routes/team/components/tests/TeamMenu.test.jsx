@@ -25,6 +25,12 @@ jest.mock("../PlayerLabelsDrawer", () => () => (
 jest.mock("../BulkJerseyNumberModal", () => () => (
     <div data-testid="bulk-jersey-modal" />
 ));
+jest.mock(
+    "../ManageOpponentsDrawer",
+    () =>
+        ({ opened }) =>
+            opened ? <div data-testid="manage-opponents-drawer" /> : null,
+);
 
 describe("TeamMenu Component", () => {
     const mockNavigate = jest.fn();
@@ -139,5 +145,23 @@ describe("TeamMenu Component", () => {
         expect(await screen.findByText("Add Season")).toBeInTheDocument();
         expect(screen.queryByText("Manage Roles")).not.toBeInTheDocument();
         expect(screen.queryByText("Preferences")).not.toBeInTheDocument();
+    });
+
+    it("renders Manage Opponents menu option and opens drawer", async () => {
+        render(
+            <TeamMenu
+                userId="u1"
+                team={mockTeam}
+                players={mockPlayers}
+                opponents={[{ $id: "opp1", name: "Kirkwood" }]}
+            />,
+        );
+        fireEvent.click(screen.getByRole("button"));
+        const oppItem = await screen.findByText("Manage Opponents");
+        expect(oppItem).toBeInTheDocument();
+        fireEvent.click(oppItem);
+        expect(
+            screen.getByTestId("manage-opponents-drawer"),
+        ).toBeInTheDocument();
     });
 });

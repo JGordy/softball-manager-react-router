@@ -14,12 +14,14 @@ import {
     IconCalendarPlus,
     IconClock,
     IconExternalLink,
+    IconHistory,
     IconMapPin,
 } from "@tabler/icons-react";
 
 import DeferredLoader from "@/components/DeferredLoader";
 import DrawerContainer from "@/components/DrawerContainer";
 import InlineError from "@/components/InlineError";
+import MatchupHistoryDrawer from "@/components/MatchupHistoryDrawer";
 
 import { formatGameTime } from "@/utils/dateTime";
 
@@ -42,6 +44,7 @@ export default function DesktopInfoPanel({
     const [calendarOpened, calendarHandlers] = useDisclosure(false);
     const [locationOpened, locationHandlers] = useDisclosure(false);
     const [awardsOpened, awardsHandlers] = useDisclosure(false);
+    const [matchupsOpened, matchupsHandlers] = useDisclosure(false);
 
     return (
         <>
@@ -159,6 +162,67 @@ export default function DesktopInfoPanel({
                         }
                     </DeferredLoader>
                 </Group>
+
+                {/* Series History — when previous games exist against this opponent */}
+                {game.opponentId &&
+                    game.eventType !== "practice" &&
+                    game.eventType !== "team_hangout" && (
+                        <DeferredLoader
+                            resolve={deferredData}
+                            fallback={null}
+                            errorElement={null}
+                        >
+                            {({ matchupSummary }) =>
+                                matchupSummary?.totalGames > 0 ? (
+                                    <>
+                                        <Divider my="md" />
+                                        <Group
+                                            justify="space-between"
+                                            align="center"
+                                            wrap="nowrap"
+                                        >
+                                            <Group
+                                                gap="sm"
+                                                align="center"
+                                                wrap="nowrap"
+                                            >
+                                                <IconHistory
+                                                    size={18}
+                                                    color="var(--mantine-color-lime-5)"
+                                                    style={{ flexShrink: 0 }}
+                                                />
+                                                <div>
+                                                    <Text
+                                                        fw={600}
+                                                        size="sm"
+                                                        c="lime"
+                                                    >
+                                                        Previous Matchups
+                                                    </Text>
+                                                    <Badge
+                                                        color="lime"
+                                                        variant="light"
+                                                        size="sm"
+                                                        mt={4}
+                                                    >
+                                                        {`Record: ${matchupSummary.wins}-${matchupSummary.losses}${matchupSummary.ties ? `-${matchupSummary.ties}` : ""} · ${matchupSummary.totalGames} ${matchupSummary.totalGames === 1 ? "game" : "games"}`}
+                                                    </Badge>
+                                                </div>
+                                            </Group>
+                                            <Button
+                                                variant="subtle"
+                                                size="compact-sm"
+                                                onClick={matchupsHandlers.open}
+                                                data-testid="desktop-view-matchups-btn"
+                                            >
+                                                View
+                                            </Button>
+                                        </Group>
+                                    </>
+                                ) : null
+                            }
+                        </DeferredLoader>
+                    )}
 
                 {/* Awards section — past games only */}
                 {gameIsPast && (
@@ -310,6 +374,20 @@ export default function DesktopInfoPanel({
                     )}
                 </DeferredLoader>
             )}
+            {/* Previous Matchups drawer */}
+            {game.opponentId &&
+                game.eventType !== "practice" &&
+                game.eventType !== "team_hangout" && (
+                    <MatchupHistoryDrawer
+                        opened={matchupsOpened}
+                        onClose={matchupsHandlers.close}
+                        teamId={game.teamId || team?.$id}
+                        teamName={team?.name || "Us"}
+                        opponentId={game.opponentId}
+                        opponentName={game.opponent || "Opponent"}
+                        excludeGameId={game.$id}
+                    />
+                )}
         </>
     );
 }

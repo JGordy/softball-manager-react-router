@@ -44,6 +44,7 @@ jest.mock("@/components/DeferredLoader", () => {
                     rows: [{ playerId: "user1", availability: "accepted" }],
                 },
                 players: [{ $id: "user1", firstName: "Joe" }],
+                matchupSummary: resolve.matchupSummary,
             });
         }
         return fallback || null;
@@ -56,6 +57,14 @@ jest.mock("@/components/DrawerContainer", () => {
             <div role="dialog" aria-label={title}>
                 {children}
             </div>
+        ) : null;
+    };
+});
+
+jest.mock("@/components/MatchupHistoryDrawer", () => {
+    return function MockMatchupHistoryDrawer({ opened, opponentName }) {
+        return opened ? (
+            <div data-testid="matchup-history-drawer">{opponentName}</div>
         ) : null;
     };
 });
@@ -139,5 +148,36 @@ describe("MobileEventDetailsView", () => {
         expect(
             screen.queryByTestId("awards-badge-button"),
         ).not.toBeInTheDocument();
+    });
+
+    it("renders Previous Matchups card and opens MatchupHistoryDrawer when prior games exist", () => {
+        render(
+            <MobileEventDetailsView
+                {...defaultProps}
+                game={{
+                    ...defaultProps.game,
+                    opponentId: "opp1",
+                    opponent: "Kirkwood",
+                }}
+                deferredData={{
+                    matchupSummary: {
+                        totalGames: 3,
+                        wins: 2,
+                        losses: 1,
+                        ties: 0,
+                    },
+                }}
+            />,
+        );
+
+        const card = screen.getByTestId("matchups-card");
+        expect(card).toHaveTextContent("Previous Matchups");
+        expect(card).toHaveTextContent("2-1");
+        expect(card).toHaveTextContent("vs Kirkwood");
+
+        fireEvent.click(screen.getByText("vs Kirkwood"));
+        expect(screen.getByTestId("matchup-history-drawer")).toHaveTextContent(
+            "Kirkwood",
+        );
     });
 });
