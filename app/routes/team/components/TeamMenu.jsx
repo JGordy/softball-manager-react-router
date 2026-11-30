@@ -16,6 +16,7 @@ import {
     IconUserStar,
     IconTags,
     IconTrash,
+    IconSwords,
 } from "@tabler/icons-react";
 
 import AddTeam from "@/forms/AddTeam";
@@ -34,6 +35,7 @@ import BulkJerseyNumberModal from "./BulkJerseyNumberModal";
 import RemoveTeamDrawer from "./RemoveTeamDrawer";
 import RemovePlayersDrawer from "./RemovePlayersDrawer";
 import GuestPlayersDrawer from "./GuestPlayersDrawer";
+import ManageOpponentsDrawer from "./ManageOpponentsDrawer";
 
 export default function TeamMenu({
     userId,
@@ -41,6 +43,7 @@ export default function TeamMenu({
     ownerView,
     players,
     guestPlayers = [],
+    opponents = [],
 }) {
     const navigate = useNavigate();
     const { openModal } = useModal();
@@ -59,6 +62,10 @@ export default function TeamMenu({
     const [
         guestPlayersOpened,
         { open: openGuestPlayers, close: closeGuestPlayers },
+    ] = useDisclosure(false);
+    const [
+        manageOpponentsOpened,
+        { open: openManageOpponents, close: closeManageOpponents },
     ] = useDisclosure(false);
 
     const { $id: teamId, name: teamName, seasons, primaryColor } = team;
@@ -148,6 +155,12 @@ export default function TeamMenu({
                     onClick: openAddGameModal,
                     leftSection: <IconBallBaseball size={18} />,
                     content: <Text>Add Game</Text>,
+                },
+                {
+                    key: "manage-opponents",
+                    onClick: openManageOpponents,
+                    leftSection: <IconSwords size={18} />,
+                    content: <Text>Manage Opponents</Text>,
                 },
             ],
         },
@@ -250,6 +263,14 @@ export default function TeamMenu({
                 onClose={closeGuestPlayers}
                 guestPlayers={guestPlayers}
                 teamId={teamId}
+                buttonColor={primaryColor}
+            />
+            <ManageOpponentsDrawer
+                opened={manageOpponentsOpened}
+                onClose={closeManageOpponents}
+                opponents={opponents}
+                teamId={teamId}
+                teamName={teamName}
                 buttonColor={primaryColor}
             />
             <PreferencesDrawer
