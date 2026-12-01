@@ -132,7 +132,7 @@ describe("AddPlayer", () => {
         expect(screen.getByLabelText(/email/i)).toHaveValue("john@example.com");
         // PhoneInput formats it
         expect(screen.getByPlaceholderText("(xxx) xxx-xxxx")).toHaveValue(
-            "(123) 456-7890",
+            "+1 (123) 456-7890",
         );
         expect(screen.getByLabelText("Female")).toBeChecked();
         // There are multiple "Left" options (Throws and Bats)

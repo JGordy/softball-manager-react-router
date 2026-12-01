@@ -74,7 +74,7 @@ describe("UpdateContactInfo", () => {
 
         expect(screen.getByLabelText(/email/i)).toHaveValue("new@example.com");
         expect(screen.getByPlaceholderText("(xxx) xxx-xxxx")).toHaveValue(
-            "(123) 456-7890",
+            "+1 (123) 456-7890",
         );
     });
 

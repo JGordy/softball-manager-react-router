@@ -299,10 +299,10 @@ export async function updateAccountInfo({ values, client }) {
         if (phoneNumber && phoneNumber !== user.phoneNumber) {
             // Format phone number to E.164 format (required by Appwrite)
             // If it doesn't start with +, assume US number and add +1
-            let formattedPhone = phoneNumber.replace(/\D/g, ""); // Remove non-digits
-            if (!phoneNumber.startsWith("+")) {
-                formattedPhone = "+1" + formattedPhone;
-            }
+            const digits = phoneNumber.replace(/\D/g, ""); // Remove non-digits
+            const formattedPhone = phoneNumber.trim().startsWith("+")
+                ? `+${digits}`
+                : `+1${digits}`;
 
             await account.updatePhone(formattedPhone, password);
             phoneUpdated = true;

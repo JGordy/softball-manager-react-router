@@ -568,6 +568,33 @@ describe("Users Actions", () => {
             expect(result.success).toBe(true);
         });
 
+        it("should preserve leading + for E.164 and international phone numbers", async () => {
+            const mockAccount = {
+                updateEmail: jest.fn(),
+                updatePhone: jest.fn().mockResolvedValue({}),
+            };
+            createSessionClient.mockResolvedValue({ account: mockAccount });
+            updateDocument.mockResolvedValue({});
+
+            const result = await updateAccountInfo({
+                values: {
+                    user: JSON.stringify({
+                        $id: "user1",
+                        phoneNumber: "+11234567890",
+                    }),
+                    phoneNumber: "+447700900000",
+                    password: "password123",
+                },
+                client: await createSessionClient(),
+            });
+
+            expect(mockAccount.updatePhone).toHaveBeenCalledWith(
+                "+447700900000",
+                "password123",
+            );
+            expect(result.success).toBe(true);
+        });
+
         it("should handle errors gracefully", async () => {
             const mockAccount = {
                 updateEmail: jest
