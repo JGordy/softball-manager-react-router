@@ -95,9 +95,7 @@ export default function DesktopSettingsDashboard({ actionData, teams }) {
                     user={user}
                     defaults={{
                         email: user?.email || "",
-                        phoneNumber: user?.phone
-                            ? formatPhoneNumber(user?.phone)
-                            : "",
+                        phoneNumber: user?.phone || "",
                     }}
                 />
             ),

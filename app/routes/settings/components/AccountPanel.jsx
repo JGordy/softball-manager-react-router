@@ -45,7 +45,7 @@ export default function AccountPanel({ actionData }) {
                     user={user}
                     defaults={{
                         email: user.email || "",
-                        phoneNumber: formatPhoneNumber(user.phone),
+                        phoneNumber: user.phone || "",
                     }}
                 />
             ),
