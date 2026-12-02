@@ -2,8 +2,6 @@ import { useEffect } from "react";
 
 import {
     useLoaderData,
-    useLocation,
-    useMatches,
     isRouteErrorResponse,
     Link,
     Links,
@@ -73,12 +71,24 @@ if (
         Sentry.init({
             dsn: import.meta.env.VITE_SENTRY_DSN,
             enabled: true,
+            dataCollection: {
+                userInfo: false,
+                cookies: false,
+                httpHeaders: {
+                    request: {
+                        deny: ["forwarded", "-ip", "remote-", "via", "-user"],
+                    },
+                    response: {
+                        deny: ["forwarded", "-ip", "remote-", "via", "-user"],
+                    },
+                },
+                httpBodies: [],
+                urlQueryParams: {
+                    deny: ["forwarded", "-ip", "remote-", "via", "-user"],
+                },
+            },
             integrations: [
-                Sentry.browserTracingIntegration({
-                    useEffect,
-                    useLocation,
-                    useMatches,
-                }),
+                Sentry.reactRouterTracingIntegration(),
                 Sentry.replayIntegration(),
             ],
             tracesSampleRate: validatedSampleRate,

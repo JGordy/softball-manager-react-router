@@ -66,7 +66,7 @@ function handleBotRequest(
                             status: responseStatusCode,
                         }),
                     );
-                    pipe(body);
+                    pipe(Sentry.getMetaTagTransformer(body));
                 },
                 onShellError(error) {
                     reject(error);
@@ -105,7 +105,7 @@ function handleBrowserRequest(
                             status: responseStatusCode,
                         }),
                     );
-                    pipe(body);
+                    pipe(Sentry.getMetaTagTransformer(body));
                 },
                 onShellError(error) {
                     reject(error);
