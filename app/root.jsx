@@ -15,7 +15,7 @@ import {
 
 import * as Sentry from "@sentry/react-router";
 
-import { parse } from "cookie";
+import { parseCookie } from "cookie";
 
 import {
     ColorSchemeScript,
@@ -165,7 +165,7 @@ export async function loader({ request }) {
 
     if (cookieHeader) {
         try {
-            const parsedCookies = parse(cookieHeader);
+            const parsedCookies = parseCookie(cookieHeader);
             if (parsedCookies.themePreference) {
                 themePreference = parsedCookies.themePreference;
             }

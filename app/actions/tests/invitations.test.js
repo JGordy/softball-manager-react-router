@@ -12,7 +12,9 @@ global.fetch = jest.fn();
 
 // Mock cookie module
 jest.mock("cookie", () => ({
-    serialize: jest.fn((name, value) => `${name}=${value}; HttpOnly`),
+    stringifySetCookie: jest.fn(
+        ({ name, value }) => `${name}=${value}; HttpOnly`,
+    ),
 }));
 
 // Note: This test needs custom Users class mock, so can't use __mocks__/node-appwrite.js

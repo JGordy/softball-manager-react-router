@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import { ColorSchemeScript, MantineProvider } from "@mantine/core";
-import { parse } from "cookie";
 import { createSessionClient } from "@/utils/appwrite/server";
 
 import App, { Layout, loader, getThemePreference } from "./root";

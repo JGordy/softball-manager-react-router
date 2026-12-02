@@ -331,17 +331,15 @@ export async function setPasswordForInvitedUser({
         const session = await users.createSession(userId);
 
         // Set the session cookie
-        const sessionCookie = cookie.serialize(
-            "appwrite-session",
-            session.secret,
-            {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: "lax",
-                maxAge: 60 * 60 * 24 * 365, // 1 year
-                path: "/",
-            },
-        );
+        const sessionCookie = cookie.stringifySetCookie({
+            name: "appwrite-session",
+            value: session.secret,
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 60 * 60 * 24 * 365, // 1 year
+            path: "/",
+        });
 
         return new Response(null, {
             status: 302,
