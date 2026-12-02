@@ -6,22 +6,54 @@ const isProduction = process.env.NODE_ENV === "production";
 
 // Only initialize if DSN is present and we are in production
 if (sentryDsn && isProduction) {
-    const sendDefaultPii = process.env.SENTRY_SEND_DEFAULT_PII === "true";
-    const enableLogs = process.env.SENTRY_ENABLE_LOGS === "true";
+    const allowDefaultPii = process.env.SENTRY_SEND_DEFAULT_PII === "true";
 
     Sentry.init({
         dsn: sentryDsn,
 
-        // Adds request headers and IP for users, for more info visit:
-        // https://docs.sentry.io/platforms/javascript/guides/react-router/configuration/options/#sendDefaultPii
-        sendDefaultPii,
-
-        // Enable logs to be sent to Sentry
-        enableLogs,
+        // Preserve v10 privacy defaults unless SENTRY_SEND_DEFAULT_PII="true",
+        // because v11 collects all categories by default when dataCollection is omitted.
+        // https://docs.sentry.io/platforms/javascript/guides/react-router/migration/v10-to-v11/#data-collection
+        ...(allowDefaultPii
+            ? {}
+            : {
+                  dataCollection: {
+                      userInfo: false,
+                      cookies: false,
+                      httpHeaders: {
+                          request: {
+                              deny: [
+                                  "forwarded",
+                                  "-ip",
+                                  "remote-",
+                                  "via",
+                                  "-user",
+                              ],
+                          },
+                          response: {
+                              deny: [
+                                  "forwarded",
+                                  "-ip",
+                                  "remote-",
+                                  "via",
+                                  "-user",
+                              ],
+                          },
+                      },
+                      httpBodies: [],
+                      urlQueryParams: {
+                          deny: ["forwarded", "-ip", "remote-", "via", "-user"],
+                      },
+                      genAI: { inputs: false, outputs: false },
+                      databaseQueryData: false,
+                      graphQL: { document: false, variables: false },
+                  },
+              }),
 
         integrations: [nodeProfilingIntegration()],
         tracesSampleRate: 0.1, // Capture 10% of the transactions
-        profilesSampleRate: 0.1, // profile 10% of the transactions
+        profileSessionSampleRate: 0.1, // Profile 10% of sessions
+        profileLifecycle: "trace",
 
         // Set up performance monitoring
         beforeSend(event) {
