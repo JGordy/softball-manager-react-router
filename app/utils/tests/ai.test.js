@@ -33,7 +33,7 @@ describe("AI Utilities", () => {
             });
             expect(model).toEqual({
                 ai: expect.any(Object),
-                modelName: "gemini-3.8-flash",
+                modelName: "gemini-4-hydrogen",
                 generationConfig: {},
                 systemInstruction: undefined,
                 thinking: "low",
