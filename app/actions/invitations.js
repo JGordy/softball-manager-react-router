@@ -250,13 +250,14 @@ export async function setPasswordForInvitedUser({
     name,
 }) {
     const { Users } = await import("node-appwrite");
-    const { createAdminClient } = await import("@/utils/appwrite/server");
+    const { createAdminClient, serializeSessionCookie } = await import(
+        "@/utils/appwrite/server"
+    );
     const { createDocument, readDocument, updateDocument } = await import(
         "@/utils/databases"
     );
 
     const { Permission, Role } = await import("node-appwrite");
-    const cookie = await import("cookie");
 
     if (!password || password.length < 8) {
         return {
@@ -331,15 +332,7 @@ export async function setPasswordForInvitedUser({
         const session = await users.createSession(userId);
 
         // Set the session cookie
-        const sessionCookie = cookie.stringifySetCookie({
-            name: "appwrite-session",
-            value: session.secret,
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 60 * 60 * 24 * 365, // 1 year
-            path: "/",
-        });
+        const sessionCookie = serializeSessionCookie(session.secret);
 
         return new Response(null, {
             status: 302,
