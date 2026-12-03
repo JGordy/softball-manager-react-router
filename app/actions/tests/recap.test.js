@@ -135,7 +135,7 @@ describe("generateGameRecapBackground Action", () => {
         });
 
         // Mock AI model configuration and content generation
-        const mockModel = { modelName: "gemini-3.8-flash", thinking: "low" };
+        const mockModel = { modelName: "gemini-4-hydrogen", thinking: "low" };
         createModel.mockReturnValueOnce(mockModel);
         generateContent.mockResolvedValueOnce(
             "# Victory at the Diamond\n\nWhat a spectacular victory for Viper Elite against Mud Dogs!",
@@ -333,7 +333,7 @@ describe("generateGameRecapBackground Action", () => {
             ],
         });
 
-        createModel.mockReturnValueOnce({ modelName: "gemini-3.8-flash" });
+        createModel.mockReturnValueOnce({ modelName: "gemini-4-hydrogen" });
         generateContent.mockResolvedValueOnce("Rainy battle at Grant Park");
 
         await generateGameRecapBackground({

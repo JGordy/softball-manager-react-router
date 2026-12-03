@@ -10,11 +10,6 @@ import {
 // Mock fetch globally
 global.fetch = jest.fn();
 
-// Mock cookie module
-jest.mock("cookie", () => ({
-    serialize: jest.fn((name, value) => `${name}=${value}; HttpOnly`),
-}));
-
 // Note: This test needs custom Users class mock, so can't use __mocks__/node-appwrite.js
 const mockUpdatePassword = jest.fn().mockResolvedValue({});
 const mockCreateSession = jest.fn().mockResolvedValue({
@@ -57,11 +52,16 @@ jest.mock("appwrite", () => ({
 const mockCreateSessionClient = jest.fn();
 const mockCreateAdminClient = jest.fn();
 const mockParseSessionCookie = jest.fn();
+const mockSerializeSessionCookie = jest.fn(
+    (secret) =>
+        `appwrite-session=${secret}; Max-Age=31536000; Path=/; HttpOnly; SameSite=Lax`,
+);
 
 jest.mock("@/utils/appwrite/server", () => ({
     createSessionClient: (...args) => mockCreateSessionClient(...args),
     createAdminClient: (...args) => mockCreateAdminClient(...args),
     parseSessionCookie: (...args) => mockParseSessionCookie(...args),
+    serializeSessionCookie: (...args) => mockSerializeSessionCookie(...args),
 }));
 
 // Mock databases
@@ -332,6 +332,9 @@ describe("Invitations Actions", () => {
             });
 
             // Response is a Web API, check its properties directly
+            expect(mockSerializeSessionCookie).toHaveBeenCalledWith(
+                "test-session-secret",
+            );
             expect(result.status).toBe(302);
             expect(result.headers.get("Location")).toBe("/");
             expect(result.headers.get("Set-Cookie")).toContain(

@@ -1,8 +1,15 @@
+import * as Sentry from "@sentry/react-router";
 import { PassThrough } from "node:stream";
 import { renderToPipeableStream } from "react-dom/server";
 import { ServerRouter } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { isbot } from "isbot";
+
+export const instrumentations = [Sentry.createSentryServerInstrumentation()];
+
+export const handleError = Sentry.createSentryHandleError({
+    logErrors: true,
+});
 
 // React Router reads `streamTimeout` from this module via build.entry.module.streamTimeout.
 // In dev, Vite's SSR event loop slows Appwrite queries to 5-7s; raising this prevents
@@ -14,7 +21,7 @@ export const streamTimeout =
 // Give React 1 extra second beyond streamTimeout to flush remaining shell content.
 const ABORT_DELAY = streamTimeout + 1000;
 
-export default function handleRequest(
+function handleRequest(
     request,
     responseStatusCode,
     responseHeaders,
@@ -34,6 +41,8 @@ export default function handleRequest(
               routerContext,
           );
 }
+
+export default Sentry.wrapSentryHandleRequest(handleRequest);
 
 function handleBotRequest(
     request,
@@ -57,7 +66,7 @@ function handleBotRequest(
                             status: responseStatusCode,
                         }),
                     );
-                    pipe(body);
+                    pipe(Sentry.getMetaTagTransformer(body));
                 },
                 onShellError(error) {
                     reject(error);
@@ -96,7 +105,7 @@ function handleBrowserRequest(
                             status: responseStatusCode,
                         }),
                     );
-                    pipe(body);
+                    pipe(Sentry.getMetaTagTransformer(body));
                 },
                 onShellError(error) {
                     reject(error);

@@ -33,7 +33,7 @@ describe("AI Utilities", () => {
             });
             expect(model).toEqual({
                 ai: expect.any(Object),
-                modelName: "gemini-3.8-flash",
+                modelName: "gemini-4-hydrogen",
                 generationConfig: {},
                 systemInstruction: undefined,
                 thinking: "low",
@@ -131,7 +131,7 @@ describe("AI Utilities", () => {
                         generateContent: mockGenerateContent,
                     },
                 },
-                modelName: "gemini-3.5-flash",
+                modelName: "gemini-4-hydrogen",
                 generationConfig: { temperature: 0.7 },
                 systemInstruction: "system info",
                 thinking: "medium",
@@ -140,7 +140,7 @@ describe("AI Utilities", () => {
             const result = await generateContent(mockModel, "test prompt");
 
             expect(mockGenerateContent).toHaveBeenCalledWith({
-                model: "gemini-3.5-flash",
+                model: "gemini-4-hydrogen",
                 contents: ["test prompt"],
                 config: {
                     temperature: 0.7,
@@ -173,7 +173,7 @@ describe("AI Utilities", () => {
                         generateContentStream: mockGenerateContentStream,
                     },
                 },
-                modelName: "gemini-3.5-flash",
+                modelName: "gemini-4-hydrogen",
                 generationConfig: { temperature: 0.7 },
                 systemInstruction: "system info",
                 thinking: "medium",
@@ -185,7 +185,7 @@ describe("AI Utilities", () => {
             );
 
             expect(mockGenerateContentStream).toHaveBeenCalledWith({
-                model: "gemini-3.5-flash",
+                model: "gemini-4-hydrogen",
                 contents: ["test prompt"],
                 config: {
                     temperature: 0.7,
