@@ -155,6 +155,7 @@ function applyForwardedRequestMetadata(client, request) {
         client.setForwardedUserAgent(userAgent);
     }
 
+    // Assumes a trusted reverse proxy (e.g., Render) sanitizes/prepends x-forwarded-for
     const forwardedFor = headers.get("x-forwarded-for");
     const clientIp =
         forwardedFor?.split(",")[0]?.trim() ||

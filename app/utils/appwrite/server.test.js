@@ -197,5 +197,28 @@ describe("appwrite server utility", () => {
                 "198.51.100.7",
             );
         });
+
+        it("should fall back to x-real-ip when x-forwarded-for is empty", () => {
+            const headers = new Map([
+                ["x-forwarded-for", "  , 10.0.0.1"],
+                ["x-real-ip", "198.51.100.8"],
+            ]);
+            const request = { headers };
+
+            createAdminClient(request);
+
+            expect(mockClientInstance.setForwardedIP).toHaveBeenCalledWith(
+                "198.51.100.8",
+            );
+        });
+
+        it("should safely ignore a request without headers", () => {
+            createAdminClient({});
+
+            expect(
+                mockClientInstance.setForwardedUserAgent,
+            ).not.toHaveBeenCalled();
+            expect(mockClientInstance.setForwardedIP).not.toHaveBeenCalled();
+        });
     });
 });
