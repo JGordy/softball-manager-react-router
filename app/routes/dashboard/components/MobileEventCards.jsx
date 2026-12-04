@@ -10,7 +10,7 @@ import {
     Tooltip,
     VisuallyHidden,
 } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
+import { showNotification } from "@/utils/showNotification";
 import {
     IconCalendar,
     IconCheck,
@@ -330,10 +330,10 @@ export function MostRecentGameCard({ game, activeTeam }) {
                 .catch(() => {});
         } else {
             navigator.clipboard.writeText(shareUrl);
-            notifications.show({
+            showNotification({
+                variant: "success",
                 title: "Result Copied",
                 message: "Match result link copied to clipboard!",
-                color: "lime",
             });
         }
     };

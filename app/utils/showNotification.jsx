@@ -1,5 +1,11 @@
 import { useEffect } from "react";
 import { notifications } from "@mantine/notifications";
+import {
+    IconAlertCircle,
+    IconAlertTriangle,
+    IconCheck,
+    IconInfoCircle,
+} from "@tabler/icons-react";
 
 import { trackEvent } from "@/utils/analytics";
 
@@ -13,9 +19,12 @@ import classes from "@/styles/notifications.module.css";
  * @param {string} options.message - The notification message (required)
  * @param {string} [options.title] - The notification title
  * @param {'info'|'success'|'warning'|'error'} [options.variant='info'] - Notification type
- * @param {number} [options.autoClose=5000] - Auto close delay in ms (false to disable)
+ * @param {number|boolean} [options.autoClose=5000] - Auto close delay in ms (false to disable)
  * @param {string} [options.position='top-center'] - Notification position
  * @param {boolean} [options.withCloseButton=true] - Show close button
+ * @param {import('react').ReactNode} [options.icon] - Custom icon override (defaults to variant icon)
+ * @param {boolean} [options.withAutoCloseProgress] - Override global auto-close progress bar visibility
+ * @param {'top'|'bottom'} [options.autoCloseProgressPosition] - Override global progress bar position
  */
 export function showNotification({
     message,
@@ -24,6 +33,9 @@ export function showNotification({
     autoClose = 5000,
     position = "top-center",
     withCloseButton = true,
+    icon,
+    withAutoCloseProgress,
+    autoCloseProgressPosition,
     ...rest
 }) {
     // Map variant to color
@@ -42,8 +54,17 @@ export function showNotification({
         error: "Error",
     };
 
+    const variantIcons = {
+        info: <IconInfoCircle size={18} />,
+        success: <IconCheck size={18} />,
+        warning: <IconAlertTriangle size={18} />,
+        error: <IconAlertCircle size={18} />,
+    };
+
     const color = variantColors[variant] || variantColors.info;
     const defaultTitle = title || variantTitles[variant];
+    const resolvedIcon =
+        icon !== undefined ? icon : variantIcons[variant] || variantIcons.info;
 
     return notifications.show({
         message,
@@ -52,6 +73,11 @@ export function showNotification({
         autoClose,
         position,
         withCloseButton,
+        icon: resolvedIcon,
+        ...(withAutoCloseProgress !== undefined && { withAutoCloseProgress }),
+        ...(autoCloseProgressPosition !== undefined && {
+            autoCloseProgressPosition,
+        }),
         classNames: classes,
         ...rest,
     });
