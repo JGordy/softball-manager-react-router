@@ -24,6 +24,7 @@ import { getEventById } from "@/loaders/games";
 import { getGameDayStatus } from "@/utils/dateTime";
 
 import useModal from "@/hooks/useModal";
+import { useResponseNotification } from "@/utils/showNotification";
 
 import { usePrintVisibility } from "./hooks/usePrintVisibility";
 import { useAvailabilityPrompt } from "./hooks/useAvailabilityPrompt";
@@ -111,6 +112,7 @@ export default function EventDetails({ loaderData, actionData }) {
     const navigate = useNavigate();
     const location = useLocation();
     const { closeAllModals } = useModal();
+    useResponseNotification(actionData);
 
     const currentUserId = user?.$id;
 
