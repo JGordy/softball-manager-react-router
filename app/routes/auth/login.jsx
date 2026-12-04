@@ -79,7 +79,7 @@ export async function action({ request }) {
     }
 
     try {
-        const { account } = createAdminClient();
+        const { account } = createAdminClient(request);
 
         // Create email session on Appwrite
         const session = await account.createEmailPasswordSession(

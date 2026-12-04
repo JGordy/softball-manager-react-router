@@ -28,7 +28,7 @@ export async function loader({ request }) {
     }
 
     try {
-        const { account } = createAdminClient();
+        const { account } = createAdminClient(request);
 
         console.log(
             `Initializing OAuth for ${provider} with origin: ${origin}`,

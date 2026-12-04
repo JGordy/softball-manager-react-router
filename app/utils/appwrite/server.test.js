@@ -27,6 +27,8 @@ describe("appwrite server utility", () => {
             setProject: jest.fn().mockReturnThis(),
             setSession: jest.fn().mockReturnThis(),
             setKey: jest.fn().mockReturnThis(),
+            setForwardedUserAgent: jest.fn().mockReturnThis(),
+            setForwardedIP: jest.fn().mockReturnThis(),
         };
         Client.mockImplementation(() => mockClientInstance);
     });
@@ -159,6 +161,41 @@ describe("appwrite server utility", () => {
             expect(client.tablesDB).toBeInstanceOf(TablesDB);
             expect(client.functions).toBeInstanceOf(Functions);
             expect(client.client).toBe(mockClientInstance);
+            expect(
+                mockClientInstance.setForwardedUserAgent,
+            ).not.toHaveBeenCalled();
+            expect(mockClientInstance.setForwardedIP).not.toHaveBeenCalled();
+        });
+
+        it("should forward user-agent and client IP when request is provided", () => {
+            const headers = new Map([
+                ["user-agent", "Mozilla/5.0 TestBrowser"],
+                ["x-forwarded-for", "203.0.113.42, 10.0.0.1"],
+            ]);
+            const request = { headers };
+
+            createAdminClient(request);
+
+            expect(
+                mockClientInstance.setForwardedUserAgent,
+            ).toHaveBeenCalledWith("Mozilla/5.0 TestBrowser");
+            expect(mockClientInstance.setForwardedIP).toHaveBeenCalledWith(
+                "203.0.113.42",
+            );
+        });
+
+        it("should fall back to x-real-ip when x-forwarded-for is absent", () => {
+            const headers = new Map([["x-real-ip", "198.51.100.7"]]);
+            const request = { headers };
+
+            createAdminClient(request);
+
+            expect(
+                mockClientInstance.setForwardedUserAgent,
+            ).not.toHaveBeenCalled();
+            expect(mockClientInstance.setForwardedIP).toHaveBeenCalledWith(
+                "198.51.100.7",
+            );
         });
     });
 });

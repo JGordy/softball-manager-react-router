@@ -137,16 +137,52 @@ export function createSessionClientFromSecret(secret) {
 }
 
 /**
+ * Forward end-user User-Agent and IP headers onto an API-key Appwrite client.
+ * Appwrite ignores forwarded headers on session-authenticated clients, so this
+ * should only be called for API-key clients created per request.
+ *
+ * @param {Client} client - Appwrite client configured with an API key
+ * @param {Request | null} [request] - Incoming HTTP request
+ */
+function applyForwardedRequestMetadata(client, request) {
+    const headers = request?.headers;
+    if (!headers || typeof headers.get !== "function") {
+        return;
+    }
+
+    const userAgent = headers.get("user-agent");
+    if (userAgent) {
+        client.setForwardedUserAgent(userAgent);
+    }
+
+    const forwardedFor = headers.get("x-forwarded-for");
+    const clientIp =
+        forwardedFor?.split(",")[0]?.trim() ||
+        headers.get("x-real-ip")?.trim() ||
+        "";
+
+    if (clientIp) {
+        client.setForwardedIP(clientIp);
+    }
+}
+
+/**
  * Creates an admin Appwrite client (for operations that don't require user session)
  * Use sparingly - only when you need to perform admin operations
+ *
+ * @param {Request | null} [request=null] - Optional incoming request to forward client IP/User-Agent
  */
-export function createAdminClient() {
+export function createAdminClient(request = null) {
     appwriteConfig.validate(true); // Require API key for admin operations
 
     const client = new Client()
         .setEndpoint(appwriteConfig.endpoint)
         .setProject(appwriteConfig.projectId)
         .setKey(appwriteConfig.apiKey); // API Key for server-side operations
+
+    if (request) {
+        applyForwardedRequestMetadata(client, request);
+    }
 
     return {
         get account() {

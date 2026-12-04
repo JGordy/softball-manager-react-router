@@ -34,7 +34,7 @@ export async function action({ request }) {
         return { success: false, message: "Email is required" };
     }
 
-    const { account } = createAdminClient();
+    const { account } = createAdminClient(request);
     const url = new URL(request.url);
     // Construct the recovery URL (points to /recovery)
     const recoveryUrl = `${url.origin}/recovery`;
