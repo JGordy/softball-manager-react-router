@@ -83,6 +83,52 @@ describe("showNotification utility", () => {
                 }),
             );
         });
+
+        it("should forward auto-close progress overrides when provided", () => {
+            showNotification({
+                message: "Progress override",
+                withAutoCloseProgress: true,
+                autoCloseProgressPosition: "top",
+            });
+
+            expect(notifications.show).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    message: "Progress override",
+                    withAutoCloseProgress: true,
+                    autoCloseProgressPosition: "top",
+                }),
+            );
+        });
+
+        it("should pass autoClose: false cleanly when disabling auto-close", () => {
+            showNotification({
+                message: "Persistent error",
+                variant: "error",
+                autoClose: false,
+            });
+
+            expect(notifications.show).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    message: "Persistent error",
+                    color: "red.9",
+                    autoClose: false,
+                }),
+            );
+        });
+
+        it("should allow overriding the default variant icon", () => {
+            showNotification({
+                message: "No icon",
+                icon: null,
+            });
+
+            expect(notifications.show).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    message: "No icon",
+                    icon: null,
+                }),
+            );
+        });
     });
 
     describe("useResponseNotification", () => {

@@ -40,6 +40,7 @@ import "@mantine/charts/styles.css";
 import "@mantine/notifications/styles.css";
 
 import "@/styles/app.css";
+import notificationClasses from "@/styles/notifications.module.css";
 
 import { usePushNotificationListener } from "@/hooks/usePushNotificationListener";
 import { NotificationsProvider } from "@/context/NotificationsContext";
@@ -292,7 +293,14 @@ export function Layout({ children }) {
                     theme={theme}
                     cssVariablesResolver={v8CssVariablesResolver}
                 >
-                    <Notifications position="top-center" zIndex={10000} />
+                    <Notifications
+                        position="top-center"
+                        zIndex={10000}
+                        withAutoCloseProgress
+                        autoCloseProgressPosition="bottom"
+                        pauseResetOnHover="notification"
+                        classNames={{ progress: notificationClasses.progress }}
+                    />
                     <ModalsProvider>{children}</ModalsProvider>
                 </MantineProvider>
                 <ScrollRestoration />

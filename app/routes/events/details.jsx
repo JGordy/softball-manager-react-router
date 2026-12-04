@@ -24,6 +24,10 @@ import { getEventById } from "@/loaders/games";
 import { getGameDayStatus } from "@/utils/dateTime";
 
 import useModal from "@/hooks/useModal";
+import {
+    showNotification,
+    useResponseNotification,
+} from "@/utils/showNotification";
 
 import { usePrintVisibility } from "./hooks/usePrintVisibility";
 import { useAvailabilityPrompt } from "./hooks/useAvailabilityPrompt";
@@ -111,6 +115,7 @@ export default function EventDetails({ loaderData, actionData }) {
     const navigate = useNavigate();
     const location = useLocation();
     const { closeAllModals } = useModal();
+    useResponseNotification(actionData);
 
     const currentUserId = user?.$id;
 
@@ -208,8 +213,13 @@ export default function EventDetails({ loaderData, actionData }) {
                 handledActionRef.current = true;
                 closeAllModals();
 
-                // If game was deleted, navigate back
+                // If game was deleted, fire toast immediately before unmounting
                 if (actionData.deleted) {
+                    showNotification({
+                        variant: "success",
+                        message:
+                            actionData.message || "Game deleted successfully!",
+                    });
                     navigate(-1);
                 }
             } else if (!actionData) {
