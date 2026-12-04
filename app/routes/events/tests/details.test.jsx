@@ -6,7 +6,10 @@ import * as awardsActions from "@/actions/awards";
 import * as gamesLoaders from "@/loaders/games";
 import * as dateTimeUtils from "@/utils/dateTime";
 import * as modalHooks from "@/hooks/useModal";
-import { useResponseNotification } from "@/utils/showNotification";
+import {
+    showNotification,
+    useResponseNotification,
+} from "@/utils/showNotification";
 import { mockContext } from "@/utils/mockContext";
 
 import EventDetails, { loader, action } from "../details";
@@ -40,6 +43,7 @@ jest.mock("@/loaders/games");
 jest.mock("@/utils/dateTime");
 jest.mock("@/hooks/useModal");
 jest.mock("@/utils/showNotification", () => ({
+    showNotification: jest.fn(),
     useResponseNotification: jest.fn(),
 }));
 jest.mock("@/utils/appwrite/server", () => ({
@@ -328,11 +332,19 @@ describe("EventDetails Route", () => {
             rerender(
                 <EventDetails
                     loaderData={mockLoaderData}
-                    actionData={{ success: true, deleted: true }}
+                    actionData={{
+                        success: true,
+                        deleted: true,
+                        message: "Game deleted successfully!",
+                    }}
                 />,
             );
 
             expect(mockCloseAllModals).toHaveBeenCalled();
+            expect(showNotification).toHaveBeenCalledWith({
+                variant: "success",
+                message: "Game deleted successfully!",
+            });
             expect(mockNavigate).toHaveBeenCalledWith(-1);
         });
 

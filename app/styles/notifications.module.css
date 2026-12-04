@@ -4,10 +4,17 @@
         var(--mantine-primary-color-filled)
     );
     border-radius: var(--mantine-radius-lg);
-    padding-bottom: calc(var(--mantine-spacing-sm) + 6px);
 
     &::before {
         background-color: var(--mantine-color-white);
+    }
+
+    &:has(.progress:not([data-position="top"])) {
+        padding-bottom: calc(var(--mantine-spacing-sm) + 6px);
+    }
+
+    &:has(.progress[data-position="top"]) {
+        padding-top: calc(var(--mantine-spacing-sm) + 6px);
     }
 }
 

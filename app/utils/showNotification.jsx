@@ -13,6 +13,27 @@ import useModal from "@/hooks/useModal";
 
 import classes from "@/styles/notifications.module.css";
 
+const VARIANT_COLORS = {
+    info: "blue",
+    success: "green",
+    warning: "orange",
+    error: "red.9",
+};
+
+const VARIANT_TITLES = {
+    info: "Info",
+    success: "Success",
+    warning: "Warning",
+    error: "Error",
+};
+
+const VARIANT_ICONS = {
+    info: <IconInfoCircle size={18} />,
+    success: <IconCheck size={18} />,
+    warning: <IconAlertTriangle size={18} />,
+    error: <IconAlertCircle size={18} />,
+};
+
 /**
  * Show a notification with consistent styling
  * @param {Object} options - Notification options
@@ -38,33 +59,12 @@ export function showNotification({
     autoCloseProgressPosition,
     ...rest
 }) {
-    // Map variant to color
-    const variantColors = {
-        info: "blue",
-        success: "green",
-        warning: "orange",
-        error: "red.9",
-    };
-
-    // Map variant to default title if not provided
-    const variantTitles = {
-        info: "Info",
-        success: "Success",
-        warning: "Warning",
-        error: "Error",
-    };
-
-    const variantIcons = {
-        info: <IconInfoCircle size={18} />,
-        success: <IconCheck size={18} />,
-        warning: <IconAlertTriangle size={18} />,
-        error: <IconAlertCircle size={18} />,
-    };
-
-    const color = variantColors[variant] || variantColors.info;
-    const defaultTitle = title || variantTitles[variant];
+    const color = VARIANT_COLORS[variant] || VARIANT_COLORS.info;
+    const defaultTitle = title || VARIANT_TITLES[variant];
     const resolvedIcon =
-        icon !== undefined ? icon : variantIcons[variant] || variantIcons.info;
+        icon !== undefined
+            ? icon
+            : VARIANT_ICONS[variant] || VARIANT_ICONS.info;
 
     return notifications.show({
         message,

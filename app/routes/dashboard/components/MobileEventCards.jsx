@@ -329,12 +329,22 @@ export function MostRecentGameCard({ game, activeTeam }) {
                 })
                 .catch(() => {});
         } else {
-            navigator.clipboard.writeText(shareUrl);
-            showNotification({
-                variant: "success",
-                title: "Result Copied",
-                message: "Match result link copied to clipboard!",
-            });
+            navigator.clipboard
+                ?.writeText(shareUrl)
+                .then(() => {
+                    showNotification({
+                        variant: "success",
+                        title: "Result Copied",
+                        message: "Match result link copied to clipboard!",
+                    });
+                })
+                .catch((error) => {
+                    console.error("Failed to copy result link:", error);
+                    showNotification({
+                        variant: "error",
+                        message: "Failed to copy result link.",
+                    });
+                });
         }
     };
 
