@@ -57,6 +57,13 @@ if (sentryDsn && isProduction) {
         profileLifecycle: "trace",
 
         // Set up performance monitoring
+        beforeSendTransaction(event) {
+            if (event.transaction?.includes("/api/health")) {
+                return null;
+            }
+            return event;
+        },
+
         beforeSend(event) {
             // Filter out 404s from error reporting
             if (event.exception) {
