@@ -33,7 +33,7 @@ export async function action({ request }) {
     }
 
     try {
-        const { account } = createAdminClient();
+        const { account } = createAdminClient(request);
         await account.updateRecovery(userId, secret, newPassword);
 
         return {

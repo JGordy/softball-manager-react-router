@@ -67,7 +67,6 @@
         "@types/react-dom": "^19.3.0",
         "babel-jest": "^30.5.2",
         "babel-plugin-transform-vite-meta-env": "^1.0.3",
-        "dotenv": "^18.0.10",
         "eslint": "^9.39.5",
         "eslint-config-prettier": "^10.1.9",
         "eslint-plugin-react": "^7.37.5",

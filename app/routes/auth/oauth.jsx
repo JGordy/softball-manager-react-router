@@ -28,11 +28,7 @@ export async function loader({ request }) {
     }
 
     try {
-        const { account } = createAdminClient();
-
-        console.log(
-            `Initializing OAuth for ${provider} with origin: ${origin}`,
-        );
+        const { account } = createAdminClient(request);
 
         // Use the official Node SDK method to get the redirect URL
         // Note: In the Node SDK, this is createOAuth2Token, whereas in the Web SDK it is createOAuth2Session.

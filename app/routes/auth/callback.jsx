@@ -24,7 +24,7 @@ export async function loader({ request }) {
     }
 
     try {
-        const adminVars = createAdminClient();
+        const adminVars = createAdminClient(request);
         const { account: adminAccount, users: adminUsers } = adminVars;
 
         // Exchange the temporary token for a persistent session
