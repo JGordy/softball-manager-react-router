@@ -20,6 +20,9 @@ export default [
     // Dynamic Open Graph preview image (public for social crawlers)
     route("/api/og/game/:eventId", "routes/api/og/game.js"),
 
+    // Public health check endpoint (for Appwrite Monitors & hosting probes)
+    route("/api/health", "routes/api/health.js"),
+
     // The App shell (NavBar) in layout.jsx - protected routes
     layout("routes/layout.jsx", [
         // index('routes/dashboard/dashboard.jsx'),
