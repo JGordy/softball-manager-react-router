@@ -75,7 +75,10 @@ describe("UserHeader Component", () => {
             screen.getByText(/Your email is not verified/i),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Resend Verification Email" }),
+            screen.getByRole("button", { name: "Enter Code" }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Resend Verification Code" }),
         ).toBeInTheDocument();
     });
 

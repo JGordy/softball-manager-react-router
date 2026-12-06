@@ -8,6 +8,7 @@ import {
     Button,
     Flex,
     Group,
+    PinInput,
     Stack,
     Text,
     Title,
@@ -53,7 +54,10 @@ export default function UserHeader({ children, subText, stats }) {
     const theme = useMantineTheme();
 
     const [emailSent, setEmailSent] = useState(false);
+    const [showCodeInput, setShowCodeInput] = useState(false);
+    const [verificationCode, setVerificationCode] = useState("");
     const fetcher = useFetcher();
+    const verifyFetcher = useFetcher();
 
     const handleReverificationEmailClick = () => {
         fetcher.submit(
@@ -61,6 +65,16 @@ export default function UserHeader({ children, subText, stats }) {
             { method: "post", action: "/api/resend-verification" },
         );
         setEmailSent(true);
+        setShowCodeInput(true);
+    };
+
+    const handleVerifyCodeSubmit = (e) => {
+        e.preventDefault();
+        if (verificationCode.length !== 6) return;
+        verifyFetcher.submit(
+            { code: verificationCode },
+            { method: "post", action: "/verify" },
+        );
     };
 
     const renderStatsRow = () => {
@@ -191,22 +205,69 @@ export default function UserHeader({ children, subText, stats }) {
                     style={{ width: "100%" }}
                 >
                     Your email is not verified and certain features may not be
-                    available until complete. Please check your inbox for a
-                    verification email.
-                    <Button
-                        variant="filled"
-                        size="xs"
-                        color="red"
-                        mt="md"
-                        loading={fetcher.state === "submitting"}
-                        fullWidth
-                        onClick={handleReverificationEmailClick}
-                        disabled={emailSent}
-                    >
-                        {emailSent
-                            ? "Email Sent!"
-                            : "Resend Verification Email"}
-                    </Button>
+                    available until complete. Check your inbox for a 6-digit
+                    verification code or request a new one.
+                    {verifyFetcher.data?.error && (
+                        <Text size="xs" c="red" mt="xs" fw={500}>
+                            {verifyFetcher.data.error}
+                        </Text>
+                    )}
+                    {showCodeInput && (
+                        <form onSubmit={handleVerifyCodeSubmit}>
+                            <Stack gap="xs" mt="md" align="center">
+                                <PinInput
+                                    length={6}
+                                    type="number"
+                                    oneTimeCode
+                                    size="sm"
+                                    value={verificationCode}
+                                    onChange={setVerificationCode}
+                                    disabled={
+                                        verifyFetcher.state === "submitting"
+                                    }
+                                    aria-label="6-digit verification code"
+                                />
+                                <Button
+                                    type="submit"
+                                    variant="filled"
+                                    size="xs"
+                                    color="lime"
+                                    autoContrast
+                                    fullWidth
+                                    loading={
+                                        verifyFetcher.state === "submitting"
+                                    }
+                                    disabled={verificationCode.length !== 6}
+                                >
+                                    Verify Code
+                                </Button>
+                            </Stack>
+                        </form>
+                    )}
+                    <Group grow mt="md" gap="xs">
+                        {!showCodeInput && (
+                            <Button
+                                variant="light"
+                                size="xs"
+                                color="red"
+                                onClick={() => setShowCodeInput(true)}
+                            >
+                                Enter Code
+                            </Button>
+                        )}
+                        <Button
+                            variant="filled"
+                            size="xs"
+                            color="red"
+                            loading={fetcher.state === "submitting"}
+                            onClick={handleReverificationEmailClick}
+                            disabled={emailSent}
+                        >
+                            {emailSent
+                                ? "Code Sent!"
+                                : "Resend Verification Code"}
+                        </Button>
+                    </Group>
                 </Alert>
             )}
         </Box>
