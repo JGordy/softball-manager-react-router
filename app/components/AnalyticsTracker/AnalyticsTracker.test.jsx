@@ -1,14 +1,25 @@
 import { render, act } from "@testing-library/react";
 import { useLocation, useMatches } from "react-router";
-import { UmamiTracker } from "./UmamiTracker";
+import { AnalyticsTracker } from "./AnalyticsTracker";
+import { trackAppwritePageView } from "@/utils/appwrite/analytics";
 
-// Mock react-router hooks
 jest.mock("react-router", () => ({
     useLocation: jest.fn(),
     useMatches: jest.fn(),
 }));
 
-describe("UmamiTracker", () => {
+jest.mock("@/utils/appwrite/analytics", () => ({
+    ENTITY_EVENT_MAP: [
+        ["teamId", "view_team"],
+        ["userId", "view_user"],
+        ["seasonId", "view_season"],
+        ["eventId", "view_event"],
+    ],
+    trackAppwriteEvent: jest.fn().mockResolvedValue(undefined),
+    trackAppwritePageView: jest.fn().mockResolvedValue(undefined),
+}));
+
+describe("AnalyticsTracker", () => {
     let originalUmami;
     let mockTrack;
 
@@ -20,6 +31,7 @@ describe("UmamiTracker", () => {
         useLocation.mockReturnValue({ pathname: "/test" });
         useMatches.mockReturnValue([]);
 
+        jest.clearAllMocks();
         jest.useFakeTimers();
     });
 
@@ -30,23 +42,22 @@ describe("UmamiTracker", () => {
             window.umami = originalUmami;
         }
         jest.useRealTimers();
-        jest.restoreAllMocks(); // Reset all Jest mocks between tests to avoid cross-test interference
     });
 
-    it("tracks page view on mount", () => {
-        render(<UmamiTracker />);
+    it("tracks page view on mount for both Umami and Appwrite", () => {
+        render(<AnalyticsTracker />);
         expect(mockTrack).toHaveBeenCalledWith({ url: "/test" });
+        expect(trackAppwritePageView).toHaveBeenCalledWith("/test", {});
     });
 
-    it("replaces route params with generic values and sends metadata", () => {
+    it("replaces route params with placeholders and sends metadata to both providers", () => {
         useLocation.mockReturnValue({ pathname: "/team/123/events/456" });
         useMatches.mockReturnValue([
             { params: { teamId: "123", eventId: "456" } },
         ]);
 
-        render(<UmamiTracker />);
+        render(<AnalyticsTracker />);
 
-        // Expected URL: /team/:teamId/events/:eventId
         expect(mockTrack).toHaveBeenCalledWith(
             expect.objectContaining({
                 url: "/team/:teamId/events/:eventId",
@@ -54,54 +65,42 @@ describe("UmamiTracker", () => {
                 eventId: "456",
             }),
         );
-    });
-
-    it("fires specific events for high-value entities", () => {
-        useLocation.mockReturnValue({ pathname: "/team/123" });
-        useMatches.mockReturnValue([{ params: { teamId: "123" } }]);
-
-        render(<UmamiTracker />);
-
         expect(mockTrack).toHaveBeenCalledWith("view_team", { teamId: "123" });
-    });
-
-    it("fires view_season events", () => {
-        useLocation.mockReturnValue({ pathname: "/season/s1" });
-        useMatches.mockReturnValue([{ params: { seasonId: "s1" } }]);
-
-        render(<UmamiTracker />);
-
-        expect(mockTrack).toHaveBeenCalledWith("view_season", {
-            seasonId: "s1",
+        expect(mockTrack).toHaveBeenCalledWith("view_event", {
+            eventId: "456",
         });
+
+        expect(trackAppwritePageView).toHaveBeenCalledWith(
+            "/team/:teamId/events/:eventId",
+            { teamId: "123", eventId: "456" },
+        );
     });
 
-    it("retries if umami is not available initially", () => {
-        // Remove umami globally
+    it("retries Umami if not available initially without duplicating Appwrite pageview", () => {
         delete window.umami;
 
-        render(<UmamiTracker />);
+        render(<AnalyticsTracker />);
         expect(mockTrack).not.toHaveBeenCalled();
+        expect(trackAppwritePageView).toHaveBeenCalledTimes(1);
 
-        // Add umami back
         window.umami = { track: mockTrack };
 
-        // Fast-forward time
         act(() => {
             jest.advanceTimersByTime(500);
         });
 
         expect(mockTrack).toHaveBeenCalledWith({ url: "/test" });
+        expect(trackAppwritePageView).toHaveBeenCalledTimes(1);
     });
 
     it("cleans up interval on unmount", () => {
         delete window.umami;
         const clearIntervalSpy = jest.spyOn(global, "clearInterval");
 
-        const { unmount } = render(<UmamiTracker />);
-
+        const { unmount } = render(<AnalyticsTracker />);
         unmount();
 
         expect(clearIntervalSpy).toHaveBeenCalled();
+        clearIntervalSpy.mockRestore();
     });
 });

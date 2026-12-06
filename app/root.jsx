@@ -47,7 +47,7 @@ import { NotificationsProvider } from "@/context/NotificationsContext";
 
 import { createSessionClient } from "@/utils/appwrite/server";
 import { userContext, appwriteClientContext } from "@/contexts/router";
-import UmamiTracker from "@/components/UmamiTracker";
+import AnalyticsTracker from "@/components/AnalyticsTracker";
 import PresenceTracker from "@/components/PresenceTracker";
 
 import theme from "./theme";
@@ -316,8 +316,11 @@ export default function App() {
     return (
         <NotificationsProvider>
             {import.meta.env.PROD &&
-                import.meta.env.VITE_UMAMI_WEBSITE_ID &&
-                import.meta.env.VITE_UMAMI_SCRIPT_URL && <UmamiTracker />}
+                ((import.meta.env.VITE_UMAMI_WEBSITE_ID &&
+                    import.meta.env.VITE_UMAMI_SCRIPT_URL) ||
+                    import.meta.env.VITE_APPWRITE_ANALYTICS_PROPERTY_ID) && (
+                    <AnalyticsTracker />
+                )}
             <PresenceTracker />
             <Outlet />
         </NotificationsProvider>

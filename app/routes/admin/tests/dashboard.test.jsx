@@ -274,7 +274,7 @@ describe("AdminDashboard Route", () => {
             // External Tools Panel check
             expect(screen.getByText(/external services/i)).toBeInTheDocument();
             expect(
-                screen.getByRole("link", { name: /appwrite/i }),
+                screen.getByRole("link", { name: /^appwrite$/i }),
             ).toBeInTheDocument();
         });
     });

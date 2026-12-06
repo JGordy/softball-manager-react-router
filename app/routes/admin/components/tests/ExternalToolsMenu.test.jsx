@@ -12,7 +12,7 @@ describe("ExternalToolsPanel", () => {
 
     it("renders the Appwrite button linking to the prod console", () => {
         renderComponent();
-        const link = screen.getByRole("link", { name: /appwrite/i });
+        const link = screen.getByRole("link", { name: /^appwrite$/i });
         expect(link).toHaveAttribute(
             "href",
             "https://cloud.appwrite.io/console/project-nyc-6a67a1f3000b347adb4d/overview/platforms",
@@ -60,6 +60,19 @@ describe("ExternalToolsPanel", () => {
         expect(link).toHaveAttribute(
             "href",
             "https://cloud.umami.is/analytics/us/websites/1e945f69-4632-4c87-a229-42769d855efa",
+        );
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    });
+
+    it("renders the Appwrite Analytics button", () => {
+        renderComponent();
+        const link = screen.getByRole("link", {
+            name: /^appwrite analytics$/i,
+        });
+        expect(link).toHaveAttribute(
+            "href",
+            "https://cloud.appwrite.io/console/project-nyc-6a67a1f3000b347adb4d/analytics",
         );
         expect(link).toHaveAttribute("target", "_blank");
         expect(link).toHaveAttribute("rel", "noopener noreferrer");

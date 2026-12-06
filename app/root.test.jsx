@@ -49,8 +49,8 @@ jest.mock("@/hooks/usePushNotificationListener", () => ({
 jest.mock("@/components/PresenceTracker", () => () => (
     <div data-testid="presence-tracker" />
 ));
-jest.mock("@/components/UmamiTracker", () => () => (
-    <div data-testid="umami-tracker" />
+jest.mock("@/components/AnalyticsTracker", () => () => (
+    <div data-testid="analytics-tracker" />
 ));
 
 import { useLoaderData } from "react-router";
