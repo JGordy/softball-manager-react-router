@@ -124,7 +124,7 @@ describe("Register Route", () => {
                     .mockResolvedValue({ secret: "session-secret" }),
             };
             const mockSessionAccount = {
-                createVerification: jest.fn().mockResolvedValue({}),
+                createEmailVerificationOTP: jest.fn().mockResolvedValue({}),
             };
             createAdminClient.mockReturnValue({ account: mockAccount });
             createSessionClientFromSecret.mockReturnValue({
@@ -140,7 +140,13 @@ describe("Register Route", () => {
                 "user1",
                 expect.any(Object),
             );
-            expect(mockSessionAccount.createVerification).toHaveBeenCalled();
+            expect(createSessionClientFromSecret).toHaveBeenCalledWith(
+                "session-secret",
+                request,
+            );
+            expect(
+                mockSessionAccount.createEmailVerificationOTP,
+            ).toHaveBeenCalled();
             expect(result.headers["Set-Cookie"]).toBe("cookie-string");
             expect(result.payload.success).toBe(true);
         });
@@ -207,7 +213,9 @@ describe("Register Route", () => {
             );
             expect(identifyUser).toHaveBeenCalledWith("user1");
             expect(trackEvent).toHaveBeenCalledWith("registration-success");
-            expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
+            expect(mockNavigate).toHaveBeenCalledWith("/verify", {
+                replace: true,
+            });
         });
     });
 });

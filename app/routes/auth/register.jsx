@@ -95,13 +95,13 @@ export async function action({ request }) {
             password,
         );
 
-        // Send verification email
+        // Send verification OTP email
         try {
             const { account: sessionAccount } = createSessionClientFromSecret(
                 session.secret,
+                request,
             );
-            const origin = new URL(request.url).origin;
-            await sessionAccount.createVerification(`${origin}/verify`);
+            await sessionAccount.createEmailVerificationOTP();
         } catch (verificationError) {
             // Log the error but don't fail the registration
             console.error(
@@ -146,7 +146,7 @@ export default function Register({ actionData }) {
         if (actionData?.success) {
             identifyUser(actionData.userId);
             trackEvent("registration-success");
-            navigate("/", { replace: true });
+            navigate("/verify", { replace: true });
         }
     }, [actionData, navigate]);
 
