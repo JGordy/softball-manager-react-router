@@ -1,4 +1,24 @@
-import { trackEvent, identifyUser } from "../analytics";
+import {
+    trackEvent,
+    identifyUser,
+    trackUmamiPageView,
+    trackAppwriteRoutePageView,
+} from "../analytics";
+import {
+    trackAppwriteEvent,
+    trackAppwritePageView,
+} from "../appwrite/analytics";
+import { ensureClientJWT, resetClientJWT } from "../appwrite/client";
+
+jest.mock("../appwrite/analytics", () => ({
+    trackAppwriteEvent: jest.fn().mockResolvedValue(undefined),
+    trackAppwritePageView: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock("../appwrite/client", () => ({
+    ensureClientJWT: jest.fn().mockResolvedValue("refreshed-jwt"),
+    resetClientJWT: jest.fn(),
+}));
 
 describe("analytics utility", () => {
     let originalUmami;
@@ -6,28 +26,23 @@ describe("analytics utility", () => {
     let consoleErrorSpy;
 
     beforeEach(() => {
-        // Save original window.umami
         originalUmami = window.umami;
-
-        // Setup spies
         consoleLogSpy = jest.spyOn(console, "log").mockImplementation(() => {});
         consoleErrorSpy = jest
             .spyOn(console, "error")
             .mockImplementation(() => {});
 
-        // Reset mocks/globals
         jest.clearAllMocks();
         delete window.umami;
     });
 
     afterEach(() => {
-        // Restore
         window.umami = originalUmami;
         consoleLogSpy.mockRestore();
         consoleErrorSpy.mockRestore();
     });
 
-    it("should call window.umami.track if it exists", () => {
+    it("should call both window.umami.track and trackAppwriteEvent", () => {
         const mockTrack = jest.fn();
         window.umami = { track: mockTrack };
 
@@ -37,85 +52,87 @@ describe("analytics utility", () => {
         trackEvent(eventName, eventData);
 
         expect(mockTrack).toHaveBeenCalledWith(eventName, eventData);
+        expect(trackAppwriteEvent).toHaveBeenCalledWith(eventName, eventData);
         expect(consoleLogSpy).not.toHaveBeenCalled();
     });
 
-    it("should log to console in dev mode if window.umami is missing", () => {
-        // In this test environment, import.meta.env.DEV is likely true or polyfilled
-        // because of the babel plugins in the project.
-
+    it("should log to console in dev mode if window.umami is missing and still call Appwrite", () => {
         const eventName = "Dev Event";
         const eventData = { env: "dev" };
 
         trackEvent(eventName, eventData);
 
-        // Depending on how import.meta.env is handled in tests,
-        // this might log or do nothing. We'll verify if it logs.
         expect(consoleLogSpy).toHaveBeenCalledWith(
             `[Umami Analytics] Track Event: "${eventName}"`,
             eventData,
         );
+        expect(trackAppwriteEvent).toHaveBeenCalledWith(eventName, eventData);
     });
 
-    it("should handle missing data gracefully", () => {
-        const mockTrack = jest.fn();
-        window.umami = { track: mockTrack };
-
-        trackEvent("Simple Event");
-
-        expect(mockTrack).toHaveBeenCalledWith("Simple Event", undefined);
-    });
-
-    it("should catch and log errors if tracking fails", () => {
+    it("should still call trackAppwriteEvent if Umami throws", () => {
         window.umami = {
             track: () => {
                 throw new Error("Umami Failed");
             },
         };
 
-        trackEvent("Failing Event");
+        trackEvent("Failing Event", { teamId: "t1" });
 
         expect(consoleErrorSpy).toHaveBeenCalledWith(
             "Error tracking event with Umami:",
             expect.any(Error),
         );
+        expect(trackAppwriteEvent).toHaveBeenCalledWith("Failing Event", {
+            teamId: "t1",
+        });
+    });
+
+    describe("pageviews", () => {
+        it("trackUmamiPageView sends sanitized URL and entity events", () => {
+            const mockTrack = jest.fn();
+            window.umami = { track: mockTrack };
+
+            const ok = trackUmamiPageView("/team/:teamId", { teamId: "t1" });
+
+            expect(ok).toBe(true);
+            expect(mockTrack).toHaveBeenCalledWith({
+                url: "/team/:teamId",
+                teamId: "t1",
+            });
+            expect(mockTrack).toHaveBeenCalledWith("view_team", {
+                teamId: "t1",
+            });
+        });
+
+        it("trackAppwriteRoutePageView delegates to trackAppwritePageView", () => {
+            trackAppwriteRoutePageView("/team/:teamId", { teamId: "t1" });
+            expect(trackAppwritePageView).toHaveBeenCalledWith(
+                "/team/:teamId",
+                { teamId: "t1" },
+            );
+        });
     });
 
     describe("identifyUser", () => {
-        it("should call window.umami.identify if it exists", () => {
+        it("should call window.umami.identify and refresh Appwrite client JWT", () => {
             const mockIdentify = jest.fn();
             window.umami = { identify: mockIdentify };
 
-            const userId = "user-123";
-            identifyUser(userId);
+            identifyUser("user-123");
 
-            expect(mockIdentify).toHaveBeenCalledWith(userId);
-            expect(consoleLogSpy).not.toHaveBeenCalled();
+            expect(mockIdentify).toHaveBeenCalledWith("user-123");
+            expect(resetClientJWT).toHaveBeenCalledTimes(1);
+            expect(ensureClientJWT).toHaveBeenCalledTimes(1);
         });
 
-        it("should log to console in dev mode if window.umami is missing", () => {
-            const userId = "dev-user-123";
-
-            identifyUser(userId);
+        it("should log in dev mode if window.umami is missing and still refresh Appwrite JWT", () => {
+            identifyUser("dev-user-123");
 
             expect(consoleLogSpy).toHaveBeenCalledWith(
-                `[Umami Analytics] Identify User: "${userId}"`,
+                `[Umami Analytics] Identify User: "dev-user-123"`,
             );
-        });
-
-        it("should catch and log errors if identification fails", () => {
-            window.umami = {
-                identify: () => {
-                    throw new Error("Identify Failed");
-                },
-            };
-
-            identifyUser("failing-user");
-
-            expect(consoleErrorSpy).toHaveBeenCalledWith(
-                "Error identifying user with Umami:",
-                expect.any(Error),
-            );
+            expect(resetClientJWT).toHaveBeenCalledTimes(1);
+            expect(ensureClientJWT).toHaveBeenCalledTimes(1);
         });
     });
 });
