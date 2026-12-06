@@ -3,7 +3,7 @@ import { client, ensureClientJWT } from "./client";
 
 const MAX_PROPS_KEYS = 16;
 
-const ENTITY_EVENT_MAP = [
+export const ENTITY_EVENT_MAP = [
     ["teamId", "view_team"],
     ["userId", "view_user"],
     ["seasonId", "view_season"],

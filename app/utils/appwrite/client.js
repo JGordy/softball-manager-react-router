@@ -26,6 +26,9 @@ let pendingJwtPromise = null;
  * Clears the cached client JWT state so the next ensureClientJWT() call fetches a fresh token.
  */
 export function resetClientJWT() {
+    if (cachedJwt !== null) {
+        client.setJWT("");
+    }
     cachedJwt = null;
     jwtExpiresAt = 0;
     pendingJwtPromise = null;
@@ -50,16 +53,25 @@ export async function ensureClientJWT() {
         return pendingJwtPromise;
     }
 
-    pendingJwtPromise = (async () => {
+    const currentPromise = (async () => {
         try {
             const sessionResponse = await fetch("/api/session");
+            if (pendingJwtPromise !== currentPromise) {
+                return null;
+            }
             if (!sessionResponse.ok) {
+                if (cachedJwt !== null) {
+                    client.setJWT("");
+                }
                 cachedJwt = null;
                 jwtExpiresAt = Date.now() + ANON_CACHE_MS;
                 return null;
             }
 
             const { jwt } = await sessionResponse.json();
+            if (pendingJwtPromise !== currentPromise) {
+                return null;
+            }
             if (jwt) {
                 client.setJWT(jwt);
                 cachedJwt = jwt;
@@ -67,19 +79,30 @@ export async function ensureClientJWT() {
                 return jwt;
             }
 
+            if (cachedJwt !== null) {
+                client.setJWT("");
+            }
             cachedJwt = null;
             jwtExpiresAt = Date.now() + ANON_CACHE_MS;
             return null;
         } catch {
-            cachedJwt = null;
-            jwtExpiresAt = Date.now() + ANON_CACHE_MS;
+            if (pendingJwtPromise === currentPromise) {
+                if (cachedJwt !== null) {
+                    client.setJWT("");
+                }
+                cachedJwt = null;
+                jwtExpiresAt = Date.now() + ANON_CACHE_MS;
+            }
             return null;
         } finally {
-            pendingJwtPromise = null;
+            if (pendingJwtPromise === currentPromise) {
+                pendingJwtPromise = null;
+            }
         }
     })();
 
-    return pendingJwtPromise;
+    pendingJwtPromise = currentPromise;
+    return currentPromise;
 }
 
 export const databases = new Databases(client);

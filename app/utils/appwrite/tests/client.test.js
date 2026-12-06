@@ -14,8 +14,8 @@ jest.mock("appwrite", () => ({
 
 describe("Appwrite client JWT helper", () => {
     beforeEach(() => {
-        jest.clearAllMocks();
         resetClientJWT();
+        jest.clearAllMocks();
         global.fetch = jest.fn();
     });
 
@@ -96,5 +96,47 @@ describe("Appwrite client JWT helper", () => {
         });
         expect(await ensureClientJWT()).toBeNull();
         expect(client.setJWT).not.toHaveBeenCalled();
+    });
+
+    it("does not clear a newer pendingJwtPromise when resetClientJWT is called mid-flight", async () => {
+        let resolveFirst;
+        let resolveSecond;
+        global.fetch
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveFirst = resolve;
+                    }),
+            )
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveSecond = resolve;
+                    }),
+            );
+
+        const firstPromise = ensureClientJWT();
+        resetClientJWT();
+        const secondPromise = ensureClientJWT();
+
+        expect(global.fetch).toHaveBeenCalledTimes(2);
+
+        resolveFirst({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ jwt: "stale-jwt" }),
+        });
+        await firstPromise;
+
+        // Resolving the first request must not clear the newer pendingJwtPromise
+        const thirdPromise = ensureClientJWT();
+        expect(global.fetch).toHaveBeenCalledTimes(2);
+
+        resolveSecond({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ jwt: "fresh-jwt" }),
+        });
+        expect(await secondPromise).toBe("fresh-jwt");
+        expect(await thirdPromise).toBe("fresh-jwt");
+        expect(client.setJWT).toHaveBeenLastCalledWith("fresh-jwt");
     });
 });

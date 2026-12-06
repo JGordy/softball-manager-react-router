@@ -41,6 +41,12 @@ export function getSanitizedRouteData(pathname, matches) {
     return { url, whitelistedParams };
 }
 
+/**
+ * Route-aware analytics tracker component that sanitizes dynamic route params
+ * and dispatches pageview and entity events to both Umami and Appwrite Analytics.
+ *
+ * @returns {null} This component does not render any visual elements.
+ */
 export const AnalyticsTracker = () => {
     const location = useLocation();
     const matches = useMatches();

@@ -1,15 +1,9 @@
 import {
+    ENTITY_EVENT_MAP,
     trackAppwriteEvent,
     trackAppwritePageView,
 } from "./appwrite/analytics";
 import { ensureClientJWT, resetClientJWT } from "./appwrite/client";
-
-const ENTITY_EVENT_MAP = [
-    ["teamId", "view_team"],
-    ["userId", "view_user"],
-    ["seasonId", "view_season"],
-    ["eventId", "view_event"],
-];
 
 /**
  * Safely track a custom event across configured analytics providers (Umami + Appwrite Analytics).

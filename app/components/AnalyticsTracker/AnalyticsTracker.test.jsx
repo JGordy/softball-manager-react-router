@@ -9,6 +9,12 @@ jest.mock("react-router", () => ({
 }));
 
 jest.mock("@/utils/appwrite/analytics", () => ({
+    ENTITY_EVENT_MAP: [
+        ["teamId", "view_team"],
+        ["userId", "view_user"],
+        ["seasonId", "view_season"],
+        ["eventId", "view_event"],
+    ],
     trackAppwriteEvent: jest.fn().mockResolvedValue(undefined),
     trackAppwritePageView: jest.fn().mockResolvedValue(undefined),
 }));
