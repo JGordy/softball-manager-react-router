@@ -133,6 +133,12 @@ const EXTERNAL_TOOLS = [
         mantineColor: "red",
     },
     {
+        label: "Appwrite Analytics",
+        href: "https://cloud.appwrite.io/console/project-nyc-6a67a1f3000b347adb4d/analytics",
+        logo: AppwriteLogo,
+        mantineColor: "pink",
+    },
+    {
         label: "Appwrite",
         href: "https://cloud.appwrite.io/console/project-nyc-6a67a1f3000b347adb4d/overview/platforms",
         logo: AppwriteLogo,
