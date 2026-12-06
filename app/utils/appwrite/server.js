@@ -50,6 +50,64 @@ export function parseSessionCookie(cookieHeader) {
 }
 
 /**
+ * Check if a URL origin is potentially trustworthy for Appwrite's OTP-Token header.
+ * Allows https:, or http: on localhost / loopback addresses.
+ *
+ * @param {string} candidate - Raw origin or URL string
+ * @returns {string | null} Normalized bare origin or null if invalid/untrusted
+ */
+function normalizeTrustedOrigin(candidate) {
+    if (!candidate || candidate === "null") {
+        return null;
+    }
+
+    try {
+        const parsed = new URL(candidate);
+        const isHttps = parsed.protocol === "https:";
+        const isLocalhost =
+            parsed.protocol === "http:" &&
+            (parsed.hostname === "localhost" ||
+                parsed.hostname.endsWith(".localhost") ||
+                parsed.hostname === "127.0.0.1" ||
+                parsed.hostname === "[::1]");
+
+        if (!isHttps && !isLocalhost) {
+            return null;
+        }
+
+        return parsed.origin;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Forward the incoming request's Origin header onto an Appwrite client so
+ * Appwrite can attach the origin-bound OTP-Token header to verification and
+ * recovery emails.
+ *
+ * @param {Client} client - Appwrite client instance
+ * @param {Request | null} [request] - Incoming HTTP request
+ */
+function applyRequestOrigin(client, request) {
+    if (!request || typeof client?.addHeader !== "function") {
+        return;
+    }
+
+    const headerOrigin =
+        typeof request.headers?.get === "function"
+            ? request.headers.get("origin")
+            : null;
+    const origin =
+        normalizeTrustedOrigin(headerOrigin) ||
+        normalizeTrustedOrigin(request.url);
+
+    if (origin) {
+        client.addHeader("Origin", origin);
+    }
+}
+
+/**
  * Creates an Appwrite client configured with a user session
  * This should be used in loaders/actions to make authenticated requests
  */
@@ -67,6 +125,8 @@ export async function createSessionClient(request) {
     if (session) {
         client.setSession(session);
     }
+
+    applyRequestOrigin(client, request);
 
     return {
         get account() {
@@ -99,14 +159,19 @@ export async function createSessionClient(request) {
 /**
  * Creates an Appwrite client configured with a specific session secret
  * Useful for acting on behalf of a user when the session cookie hasn't been set yet (e.g., during registration)
+ *
+ * @param {string} secret - Appwrite session secret
+ * @param {Request | null} [request=null] - Optional incoming request to forward Origin header
  */
-export function createSessionClientFromSecret(secret) {
+export function createSessionClientFromSecret(secret, request = null) {
     appwriteConfig.validate();
 
     const client = new Client()
         .setEndpoint(appwriteConfig.endpoint)
         .setProject(appwriteConfig.projectId)
         .setSession(secret);
+
+    applyRequestOrigin(client, request);
 
     return {
         get account() {
@@ -183,6 +248,7 @@ export function createAdminClient(request = null) {
 
     if (request) {
         applyForwardedRequestMetadata(client, request);
+        applyRequestOrigin(client, request);
     }
 
     return {
