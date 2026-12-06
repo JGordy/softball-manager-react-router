@@ -5,7 +5,13 @@ import {
     useNavigation,
 } from "react-router";
 
-import { render, screen, cleanup, waitFor } from "@/utils/test-utils";
+import {
+    render,
+    screen,
+    cleanup,
+    waitFor,
+    fireEvent,
+} from "@/utils/test-utils";
 import { account } from "@/utils/appwrite/client";
 
 import Verify, { loader, action } from "../verify";
@@ -185,6 +191,114 @@ describe("Verify Route", () => {
             expect(
                 screen.getByRole("button", { name: "Resend Code" }),
             ).toBeInTheDocument();
+        });
+
+        it("enables Verify Email button when 6 digits are entered", () => {
+            render(
+                <Verify
+                    loaderData={{
+                        isAuthenticated: true,
+                        isVerified: false,
+                    }}
+                />,
+            );
+
+            const verifyBtn = screen.getByRole("button", {
+                name: "Verify Email",
+            });
+            expect(verifyBtn).toBeDisabled();
+
+            const inputs = screen.getAllByLabelText("PinInput");
+            expect(inputs).toHaveLength(6);
+
+            "654321".split("").forEach((digit, idx) => {
+                fireEvent.change(inputs[idx], { target: { value: digit } });
+            });
+
+            expect(verifyBtn).toBeEnabled();
+        });
+
+        it("submits resend request when Resend Code is clicked", () => {
+            const mockResendSubmit = jest.fn();
+            useFetcher.mockReturnValue({
+                submit: mockResendSubmit,
+                state: "idle",
+                data: undefined,
+            });
+
+            render(
+                <Verify
+                    loaderData={{
+                        isAuthenticated: true,
+                        isVerified: false,
+                    }}
+                />,
+            );
+
+            fireEvent.click(
+                screen.getByRole("button", { name: "Resend Code" }),
+            );
+
+            expect(mockResendSubmit).toHaveBeenCalledWith(
+                {},
+                { method: "post", action: "/api/resend-verification" },
+            );
+        });
+
+        it("displays actionData error and resendFetcher feedback", () => {
+            useActionData.mockReturnValue({
+                success: false,
+                error: "Invalid or expired verification code.",
+            });
+            useFetcher.mockReturnValue({
+                submit: jest.fn(),
+                state: "idle",
+                data: { success: true },
+            });
+
+            render(
+                <Verify
+                    loaderData={{
+                        isAuthenticated: true,
+                        isVerified: false,
+                    }}
+                />,
+            );
+
+            expect(
+                screen.getByText("Invalid or expired verification code."),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(/A new 6-digit code has been sent/i),
+            ).toBeInTheDocument();
+        });
+
+        it("shows verified alert and redirects to dashboard on OTP success", async () => {
+            jest.useFakeTimers();
+            useActionData.mockReturnValue({
+                success: true,
+                message: "Email verified successfully!",
+            });
+
+            render(
+                <Verify
+                    loaderData={{
+                        isAuthenticated: true,
+                        isVerified: false,
+                    }}
+                />,
+            );
+
+            expect(
+                screen.getByText("Email verified successfully!"),
+            ).toBeInTheDocument();
+
+            jest.advanceTimersByTime(1500);
+            await waitFor(() => {
+                expect(mockNavigate).toHaveBeenCalledWith("/dashboard", {
+                    replace: true,
+                });
+            });
         });
 
         it("renders login prompt when unauthenticated without legacy params", () => {
