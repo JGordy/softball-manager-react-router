@@ -1,13 +1,14 @@
 import { render, act } from "@testing-library/react";
 import PresenceTracker from "../PresenceTracker";
-import { client } from "@/utils/appwrite/client";
+import { client, ensureClientJWT } from "@/utils/appwrite/client";
 import { Realtime } from "appwrite";
 
-// Mock the global client
+// Mock the global client and shared JWT helper
 jest.mock("@/utils/appwrite/client", () => ({
     client: {
         setJWT: jest.fn(),
     },
+    ensureClientJWT: jest.fn(),
 }));
 
 // Mock the appwrite library
@@ -30,25 +31,16 @@ jest.mock("appwrite", () => ({
 describe("PresenceTracker", () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        global.fetch = jest.fn();
     });
 
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
-
-    it("fetches the session JWT and calls upsertPresence when authenticated", async () => {
-        global.fetch.mockResolvedValueOnce({
-            ok: true,
-            json: jest.fn().mockResolvedValue({ jwt: "mock-jwt-token" }),
-        });
+    it("ensures client JWT and calls upsertPresence when authenticated", async () => {
+        ensureClientJWT.mockResolvedValueOnce("mock-jwt-token");
 
         await act(async () => {
             render(<PresenceTracker />);
         });
 
-        expect(global.fetch).toHaveBeenCalledWith("/api/session");
-        expect(client.setJWT).toHaveBeenCalledWith("mock-jwt-token");
+        expect(ensureClientJWT).toHaveBeenCalledTimes(1);
         expect(Realtime).toHaveBeenCalledWith(client);
         expect(mockUpsertPresence).toHaveBeenCalledWith({
             presenceId: "mock-presence-id",
@@ -57,31 +49,14 @@ describe("PresenceTracker", () => {
         });
     });
 
-    it("does not call setJWT or upsertPresence if fetch fails", async () => {
-        global.fetch.mockResolvedValueOnce({
-            ok: false,
-        });
+    it("does not call upsertPresence if ensureClientJWT returns null", async () => {
+        ensureClientJWT.mockResolvedValueOnce(null);
 
         await act(async () => {
             render(<PresenceTracker />);
         });
 
-        expect(global.fetch).toHaveBeenCalledWith("/api/session");
-        expect(client.setJWT).not.toHaveBeenCalled();
-        expect(mockUpsertPresence).not.toHaveBeenCalled();
-    });
-
-    it("does not call setJWT or upsertPresence if no JWT is returned", async () => {
-        global.fetch.mockResolvedValueOnce({
-            ok: true,
-            json: jest.fn().mockResolvedValue({ jwt: null }),
-        });
-
-        await act(async () => {
-            render(<PresenceTracker />);
-        });
-
-        expect(client.setJWT).not.toHaveBeenCalled();
+        expect(ensureClientJWT).toHaveBeenCalledTimes(1);
         expect(mockUpsertPresence).not.toHaveBeenCalled();
     });
 });

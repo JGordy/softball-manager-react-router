@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { client } from "@/utils/appwrite/client";
+import { client, ensureClientJWT } from "@/utils/appwrite/client";
 import { Realtime, ID, Permission, Role } from "appwrite";
 
 // Keep the Realtime instance at the module level to prevent garbage collection
@@ -19,15 +19,9 @@ export function PresenceTracker() {
 
         const setupPresence = async () => {
             try {
-                // Fetch current user's session JWT from our backend
-                const sessionResponse = await fetch("/api/session");
-                if (!sessionResponse.ok || !isMounted) return;
-
-                const { jwt } = await sessionResponse.json();
+                // Ensure the client-side Appwrite instance is authenticated via shared JWT helper
+                const jwt = await ensureClientJWT();
                 if (!jwt || !isMounted) return;
-
-                // Authenticate the client-side Appwrite instance using the JWT
-                client.setJWT(jwt);
 
                 if (!globalRealtime) {
                     globalRealtime = new Realtime(client);
