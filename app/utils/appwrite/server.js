@@ -248,7 +248,6 @@ export function createAdminClient(request = null) {
 
     if (request) {
         applyForwardedRequestMetadata(client, request);
-        applyRequestOrigin(client, request);
     }
 
     return {

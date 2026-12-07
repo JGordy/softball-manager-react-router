@@ -224,7 +224,7 @@ describe("appwrite server utility", () => {
             expect(mockClientInstance.setForwardedIP).not.toHaveBeenCalled();
         });
 
-        it("should forward user-agent, client IP, and Origin when request is provided", () => {
+        it("should forward user-agent and client IP when request is provided", () => {
             const headers = new Map([
                 ["user-agent", "Mozilla/5.0 TestBrowser"],
                 ["x-forwarded-for", "203.0.113.42, 10.0.0.1"],
@@ -240,10 +240,7 @@ describe("appwrite server utility", () => {
             expect(mockClientInstance.setForwardedIP).toHaveBeenCalledWith(
                 "203.0.113.42",
             );
-            expect(mockClientInstance.addHeader).toHaveBeenCalledWith(
-                "Origin",
-                "https://app.example.com",
-            );
+            expect(mockClientInstance.addHeader).not.toHaveBeenCalled();
         });
 
         it("should fall back to x-real-ip when x-forwarded-for is absent", () => {
