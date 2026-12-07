@@ -126,7 +126,8 @@ describe("Register Route", () => {
             const mockSessionAccount = {
                 createEmailVerificationOTP: jest.fn().mockResolvedValue({}),
             };
-            createAdminClient.mockReturnValue({ account: mockAccount });
+            const mockAdminClient = { account: mockAccount, tablesDB: {} };
+            createAdminClient.mockReturnValue(mockAdminClient);
             createSessionClientFromSecret.mockReturnValue({
                 account: mockSessionAccount,
             });
@@ -139,6 +140,8 @@ describe("Register Route", () => {
                 "users",
                 "user1",
                 expect.any(Object),
+                [],
+                mockAdminClient,
             );
             expect(createSessionClientFromSecret).toHaveBeenCalledWith(
                 "session-secret",
@@ -167,7 +170,8 @@ describe("Register Route", () => {
                     .fn()
                     .mockRejectedValue(new Error("Registration failed")),
             };
-            createAdminClient.mockReturnValue({ account: mockAccount });
+            const mockAdminClient = { account: mockAccount, tablesDB: {} };
+            createAdminClient.mockReturnValue(mockAdminClient);
 
             const result = await action({ request, context: mockContext });
 

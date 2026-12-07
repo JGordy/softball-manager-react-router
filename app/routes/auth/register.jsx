@@ -74,7 +74,8 @@ export async function action({ request }) {
         }
 
         // Create the Appwrite account
-        const { account } = createAdminClient(request);
+        const adminClient = createAdminClient(request);
+        const { account } = adminClient;
         const user = await account.create(ID.unique(), email, password, name);
 
         // Create the user document in the database
@@ -87,6 +88,8 @@ export async function action({ request }) {
                 lastName: name.split(" ").slice(1).join(" "),
                 email,
             },
+            [],
+            adminClient,
         );
 
         // Create a session for the newly registered user
