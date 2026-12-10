@@ -58,7 +58,9 @@ describe("ResetPasswordDrawer", () => {
 
         expect(screen.getByText("Reset Password")).toBeInTheDocument();
         expect(
-            screen.getByText(/We'll send a link to reset your password/i),
+            screen.getByText(
+                /We'll send a 6-digit code to reset your password/i,
+            ),
         ).toBeInTheDocument();
         expect(
             screen.getByRole("button", { name: /Yes, Reset my Password/i }),

@@ -382,7 +382,15 @@ export async function updatePassword({ values, client }) {
     }
 }
 
-export async function resetPassword({ values, client, requestUrl }) {
+/**
+ * Send a 6-digit password recovery OTP to the user's email address.
+ *
+ * @param {object} params
+ * @param {object} params.values - Form values containing `email`
+ * @param {object} params.client - Appwrite session client
+ * @returns {Promise<{success: boolean, status: number, userId?: string, message: string, action: string}>}
+ */
+export async function resetPassword({ values, client }) {
     if (!client || !client.account) {
         return {
             success: false,
@@ -393,28 +401,26 @@ export async function resetPassword({ values, client, requestUrl }) {
         };
     }
     const { email } = values;
-    const url = new URL(requestUrl);
-    // The URL the user will be redirected to from the email.
-    const resetUrl = `${url.origin}/recovery`;
 
     try {
         // Get authenticated account from server session
         const { account } = client;
 
-        await account.createRecovery(email, resetUrl);
+        const token = await account.createRecoveryOTP(email);
         return {
             success: true,
             status: 200,
+            userId: token.userId,
             message:
-                "Password reset email sent successfully. Please check your inbox.",
+                "Password reset code sent. Enter the 6-digit code from your email.",
             action: "password-reset",
         };
     } catch (error) {
-        console.error("Error sending password reset email:", error);
+        console.error("Error sending password reset code:", error);
         return {
             success: false,
             status: 500,
-            message: error.message || "Failed to send password reset email.",
+            message: error.message || "Failed to send password reset code.",
             action: "password-reset",
         };
     }

@@ -1,4 +1,5 @@
-import { useOutletContext, useLoaderData } from "react-router";
+import { useEffect } from "react";
+import { useOutletContext, useLoaderData, useNavigate } from "react-router";
 import { Query } from "node-appwrite";
 
 import { Container } from "@mantine/core";
@@ -124,7 +125,7 @@ export async function action({ request, context }) {
     }
 
     if (_action === "password-reset") {
-        return resetPassword({ values, client, requestUrl: request.url });
+        return resetPassword({ values, client });
     }
 
     if (_action === "update-user-preferences") {
@@ -137,6 +138,19 @@ export async function action({ request, context }) {
 export default function Settings({ actionData }) {
     const { user, isDesktop } = useOutletContext();
     const { teams } = useLoaderData();
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        if (
+            actionData?.action === "password-reset" &&
+            actionData?.success &&
+            actionData?.userId
+        ) {
+            navigate(
+                `/recovery?userId=${encodeURIComponent(actionData.userId)}`,
+            );
+        }
+    }, [actionData, navigate]);
 
     return (
         <Container size="xl" className="settings-container">
