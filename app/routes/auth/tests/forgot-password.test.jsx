@@ -1,6 +1,6 @@
-import { useActionData } from "react-router";
+import { useActionData, useNavigate } from "react-router";
 
-import { render, screen, cleanup } from "@/utils/test-utils";
+import { render, screen, cleanup, waitFor } from "@/utils/test-utils";
 import { createAdminClient } from "@/utils/appwrite/server";
 import { mockContext } from "@/utils/mockContext";
 
@@ -10,6 +10,7 @@ import ForgotPassword, { loader, action } from "../forgot-password";
 jest.mock("react-router", () => ({
     ...jest.requireActual("react-router"),
     useActionData: jest.fn(),
+    useNavigate: jest.fn(),
     Form: ({ children, ...props }) => <form {...props}>{children}</form>,
     Link: ({ children, to, ...props }) => (
         <a href={to} {...props}>
@@ -60,7 +61,7 @@ describe("Forgot Password Route", () => {
             expect(result.message).toBe("Email is required");
         });
 
-        it("sends recovery email successfully", async () => {
+        it("sends recovery OTP successfully", async () => {
             const formData = new FormData();
             formData.append("email", "test@test.com");
             const request = new Request("http://localhost/forgot-password", {
@@ -69,18 +70,22 @@ describe("Forgot Password Route", () => {
             });
 
             const mockAccount = {
-                createRecovery: jest.fn().mockResolvedValue({}),
+                createRecoveryOTP: jest
+                    .fn()
+                    .mockResolvedValue({ userId: "user-otp-1" }),
             };
             createAdminClient.mockReturnValue({ account: mockAccount });
 
             const result = await action({ request, context: mockContext });
 
-            expect(mockAccount.createRecovery).toHaveBeenCalledWith(
+            expect(mockAccount.createRecoveryOTP).toHaveBeenCalledWith(
                 "test@test.com",
-                "http://localhost/recovery",
             );
             expect(result.success).toBe(true);
-            expect(result.message).toContain("recovery link has been sent");
+            expect(result.userId).toBe("user-otp-1");
+            expect(result.message).toContain(
+                "6-digit recovery code has been sent",
+            );
         });
 
         it("returns error message on Appwrite failure", async () => {
@@ -92,7 +97,7 @@ describe("Forgot Password Route", () => {
             });
 
             const mockAccount = {
-                createRecovery: jest
+                createRecoveryOTP: jest
                     .fn()
                     .mockRejectedValue(new Error("Email not found")),
             };
@@ -105,11 +110,17 @@ describe("Forgot Password Route", () => {
     });
 
     describe("Component", () => {
+        const mockNavigate = jest.fn();
+
+        beforeEach(() => {
+            useNavigate.mockReturnValue(mockNavigate);
+        });
+
         it("renders form", () => {
             render(<ForgotPassword />);
             expect(screen.getByText("Forgot Password?")).toBeInTheDocument();
             expect(
-                screen.getByRole("button", { name: /Send Reset Link/i }),
+                screen.getByRole("button", { name: /Send Reset Code/i }),
             ).toBeInTheDocument();
         });
 
@@ -121,6 +132,20 @@ describe("Forgot Password Route", () => {
             render(<ForgotPassword />);
             expect(screen.getByText("Email Sent")).toBeInTheDocument();
             expect(screen.getByText("Check your email")).toBeInTheDocument();
+        });
+
+        it("navigates to /recovery with userId on success", async () => {
+            useActionData.mockReturnValue({
+                success: true,
+                userId: "user-otp-1",
+                message: "Check your email",
+            });
+            render(<ForgotPassword />);
+            await waitFor(() => {
+                expect(mockNavigate).toHaveBeenCalledWith(
+                    "/recovery?userId=user-otp-1",
+                );
+            });
         });
 
         it("shows error alert", () => {
