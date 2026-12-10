@@ -124,9 +124,10 @@ describe("Register Route", () => {
                     .mockResolvedValue({ secret: "session-secret" }),
             };
             const mockSessionAccount = {
-                createVerification: jest.fn().mockResolvedValue({}),
+                createEmailVerificationOTP: jest.fn().mockResolvedValue({}),
             };
-            createAdminClient.mockReturnValue({ account: mockAccount });
+            const mockAdminClient = { account: mockAccount, tablesDB: {} };
+            createAdminClient.mockReturnValue(mockAdminClient);
             createSessionClientFromSecret.mockReturnValue({
                 account: mockSessionAccount,
             });
@@ -139,8 +140,16 @@ describe("Register Route", () => {
                 "users",
                 "user1",
                 expect.any(Object),
+                [],
+                mockAdminClient,
             );
-            expect(mockSessionAccount.createVerification).toHaveBeenCalled();
+            expect(createSessionClientFromSecret).toHaveBeenCalledWith(
+                "session-secret",
+                request,
+            );
+            expect(
+                mockSessionAccount.createEmailVerificationOTP,
+            ).toHaveBeenCalled();
             expect(result.headers["Set-Cookie"]).toBe("cookie-string");
             expect(result.payload.success).toBe(true);
         });
@@ -161,7 +170,8 @@ describe("Register Route", () => {
                     .fn()
                     .mockRejectedValue(new Error("Registration failed")),
             };
-            createAdminClient.mockReturnValue({ account: mockAccount });
+            const mockAdminClient = { account: mockAccount, tablesDB: {} };
+            createAdminClient.mockReturnValue(mockAdminClient);
 
             const result = await action({ request, context: mockContext });
 
@@ -207,7 +217,9 @@ describe("Register Route", () => {
             );
             expect(identifyUser).toHaveBeenCalledWith("user1");
             expect(trackEvent).toHaveBeenCalledWith("registration-success");
-            expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
+            expect(mockNavigate).toHaveBeenCalledWith("/verify", {
+                replace: true,
+            });
         });
     });
 });

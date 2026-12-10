@@ -1,5 +1,5 @@
 import { useOutletContext, useFetcher } from "react-router";
-import { render, screen, cleanup } from "@/utils/test-utils";
+import { render, screen, cleanup, fireEvent } from "@/utils/test-utils";
 
 import UserHeader from "./UserHeader";
 
@@ -75,7 +75,102 @@ describe("UserHeader Component", () => {
             screen.getByText(/Your email is not verified/i),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Resend Verification Email" }),
+            screen.getByRole("button", { name: "Enter Code" }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Resend Verification Code" }),
+        ).toBeInTheDocument();
+    });
+
+    it("reveals PinInput when Enter Code is clicked and submits 6-digit code", () => {
+        const mockResendFetcher = { submit: jest.fn(), state: "idle" };
+        const mockVerifyFetcher = { submit: jest.fn(), state: "idle" };
+        let callCount = 0;
+        useFetcher.mockImplementation(() => {
+            callCount += 1;
+            return callCount % 2 === 1 ? mockResendFetcher : mockVerifyFetcher;
+        });
+
+        useOutletContext.mockReturnValue({
+            user: mockUser,
+            isVerified: false,
+        });
+
+        render(<UserHeader />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Enter Code" }));
+
+        const verifyBtn = screen.getByRole("button", { name: "Verify Code" });
+        expect(verifyBtn).toBeDisabled();
+
+        const inputs = screen.getAllByLabelText("PinInput");
+        expect(inputs).toHaveLength(6);
+
+        "123456".split("").forEach((digit, idx) => {
+            fireEvent.change(inputs[idx], { target: { value: digit } });
+        });
+
+        expect(verifyBtn).toBeEnabled();
+        fireEvent.click(verifyBtn);
+
+        expect(mockVerifyFetcher.submit).toHaveBeenCalledWith(
+            { code: "123456" },
+            { method: "post", action: "/verify" },
+        );
+    });
+
+    it("sends verification code and shows PinInput when Resend Verification Code is clicked", () => {
+        const mockResendFetcher = { submit: jest.fn(), state: "idle" };
+        const mockVerifyFetcher = { submit: jest.fn(), state: "idle" };
+        let callCount = 0;
+        useFetcher.mockImplementation(() => {
+            callCount += 1;
+            return callCount % 2 === 1 ? mockResendFetcher : mockVerifyFetcher;
+        });
+
+        useOutletContext.mockReturnValue({
+            user: mockUser,
+            isVerified: false,
+        });
+
+        render(<UserHeader />);
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Resend Verification Code" }),
+        );
+
+        expect(mockResendFetcher.submit).toHaveBeenCalledWith(
+            {},
+            { method: "post", action: "/api/resend-verification" },
+        );
+        expect(
+            screen.getByRole("button", { name: "Code Sent!" }),
+        ).toBeDisabled();
+        expect(screen.getAllByLabelText("PinInput")).toHaveLength(6);
+    });
+
+    it("displays verification error from verifyFetcher", () => {
+        const mockResendFetcher = { submit: jest.fn(), state: "idle" };
+        const mockVerifyFetcher = {
+            submit: jest.fn(),
+            state: "idle",
+            data: { error: "Invalid or expired verification code." },
+        };
+        let callCount = 0;
+        useFetcher.mockImplementation(() => {
+            callCount += 1;
+            return callCount % 2 === 1 ? mockResendFetcher : mockVerifyFetcher;
+        });
+
+        useOutletContext.mockReturnValue({
+            user: mockUser,
+            isVerified: false,
+        });
+
+        render(<UserHeader />);
+
+        expect(
+            screen.getByText("Invalid or expired verification code."),
         ).toBeInTheDocument();
     });
 

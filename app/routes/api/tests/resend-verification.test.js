@@ -1,13 +1,17 @@
 import { createSessionClient } from "@/utils/appwrite/server";
 
 let mockUser = { $id: "user-123", email: "test@example.com" };
-let mockAccount = { createVerification: jest.fn().mockResolvedValue({}) };
+let mockAccount = {
+    createEmailVerificationOTP: jest.fn().mockResolvedValue({}),
+};
 let localMockContext;
 
 beforeEach(() => {
     jest.clearAllMocks();
     mockUser = { $id: "user-123", email: "test@example.com" };
-    mockAccount = { createVerification: jest.fn().mockResolvedValue({}) };
+    mockAccount = {
+        createEmailVerificationOTP: jest.fn().mockResolvedValue({}),
+    };
 
     localMockContext = {
         get: jest.fn((ctx) => {
@@ -31,7 +35,10 @@ describe("resend-verification API action", () => {
         createSessionClient.mockResolvedValue({ account: mockAccount });
     });
 
-    it("creates verification with correct URL", async () => {
+    it("creates verification OTP", async () => {
+        mockAccount.createEmailVerificationOTP.mockResolvedValue({
+            phrase: "polite-raccoon",
+        });
         const request = new Request(
             "http://localhost/api/resend-verification",
             { method: "POST" },
@@ -39,13 +46,14 @@ describe("resend-verification API action", () => {
         const result = await action({ request, context: localMockContext });
 
         expect(result.success).toBe(true);
-        expect(mockAccount.createVerification).toHaveBeenCalledWith(
-            "http://localhost/verify",
-        );
+        expect(result.phrase).toBe("polite-raccoon");
+        expect(mockAccount.createEmailVerificationOTP).toHaveBeenCalled();
     });
 
     it("returns error on failure", async () => {
-        mockAccount.createVerification.mockRejectedValue(new Error("Failed"));
+        mockAccount.createEmailVerificationOTP.mockRejectedValue(
+            new Error("Failed"),
+        );
         const request = new Request(
             "http://localhost/api/resend-verification",
             { method: "POST" },

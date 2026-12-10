@@ -74,7 +74,8 @@ export async function action({ request }) {
         }
 
         // Create the Appwrite account
-        const { account } = createAdminClient(request);
+        const adminClient = createAdminClient(request);
+        const { account } = adminClient;
         const user = await account.create(ID.unique(), email, password, name);
 
         // Create the user document in the database
@@ -87,6 +88,8 @@ export async function action({ request }) {
                 lastName: name.split(" ").slice(1).join(" "),
                 email,
             },
+            [],
+            adminClient,
         );
 
         // Create a session for the newly registered user
@@ -95,13 +98,13 @@ export async function action({ request }) {
             password,
         );
 
-        // Send verification email
+        // Send verification OTP email
         try {
             const { account: sessionAccount } = createSessionClientFromSecret(
                 session.secret,
+                request,
             );
-            const origin = new URL(request.url).origin;
-            await sessionAccount.createVerification(`${origin}/verify`);
+            await sessionAccount.createEmailVerificationOTP();
         } catch (verificationError) {
             // Log the error but don't fail the registration
             console.error(
@@ -146,7 +149,7 @@ export default function Register({ actionData }) {
         if (actionData?.success) {
             identifyUser(actionData.userId);
             trackEvent("registration-success");
-            navigate("/", { replace: true });
+            navigate("/verify", { replace: true });
         }
     }, [actionData, navigate]);
 

@@ -29,6 +29,7 @@ describe("appwrite server utility", () => {
             setKey: jest.fn().mockReturnThis(),
             setForwardedUserAgent: jest.fn().mockReturnThis(),
             setForwardedIP: jest.fn().mockReturnThis(),
+            addHeader: jest.fn().mockReturnThis(),
         };
         Client.mockImplementation(() => mockClientInstance);
     });
@@ -115,6 +116,48 @@ describe("appwrite server utility", () => {
 
             expect(mockClientInstance.setSession).not.toHaveBeenCalled();
         });
+
+        it("should forward trusted Origin header when present", async () => {
+            const headers = new Map([
+                ["Cookie", "appwrite-session=secret"],
+                ["origin", "https://app.example.com/some/path"],
+            ]);
+            const request = { headers };
+
+            await createSessionClient(request);
+
+            expect(mockClientInstance.addHeader).toHaveBeenCalledWith(
+                "Origin",
+                "https://app.example.com",
+            );
+        });
+
+        it("should fall back to request.url origin when Origin header is absent", async () => {
+            const headers = new Map([["Cookie", "appwrite-session=secret"]]);
+            const request = {
+                headers,
+                url: "http://localhost:5173/api/resend-verification",
+            };
+
+            await createSessionClient(request);
+
+            expect(mockClientInstance.addHeader).toHaveBeenCalledWith(
+                "Origin",
+                "http://localhost:5173",
+            );
+        });
+
+        it("should not forward untrusted non-localhost http origins", async () => {
+            const headers = new Map([
+                ["Cookie", "appwrite-session=secret"],
+                ["origin", "http://insecure.example.com"],
+            ]);
+            const request = { headers };
+
+            await createSessionClient(request);
+
+            expect(mockClientInstance.addHeader).not.toHaveBeenCalled();
+        });
     });
 
     describe("createSessionClientFromSecret", () => {
@@ -139,6 +182,20 @@ describe("appwrite server utility", () => {
             expect(client.tablesDB).toBeInstanceOf(TablesDB);
             expect(client.functions).toBeInstanceOf(Functions);
             expect(client.client).toBe(mockClientInstance);
+            expect(mockClientInstance.addHeader).not.toHaveBeenCalled();
+        });
+
+        it("should forward Origin when request is provided", () => {
+            const request = {
+                headers: new Map([["origin", "https://app.example.com"]]),
+            };
+
+            createSessionClientFromSecret("manual-secret", request);
+
+            expect(mockClientInstance.addHeader).toHaveBeenCalledWith(
+                "Origin",
+                "https://app.example.com",
+            );
         });
     });
 
@@ -171,6 +228,7 @@ describe("appwrite server utility", () => {
             const headers = new Map([
                 ["user-agent", "Mozilla/5.0 TestBrowser"],
                 ["x-forwarded-for", "203.0.113.42, 10.0.0.1"],
+                ["origin", "https://app.example.com"],
             ]);
             const request = { headers };
 
@@ -182,6 +240,7 @@ describe("appwrite server utility", () => {
             expect(mockClientInstance.setForwardedIP).toHaveBeenCalledWith(
                 "203.0.113.42",
             );
+            expect(mockClientInstance.addHeader).not.toHaveBeenCalled();
         });
 
         it("should fall back to x-real-ip when x-forwarded-for is absent", () => {
