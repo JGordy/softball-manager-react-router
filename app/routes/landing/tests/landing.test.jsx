@@ -40,13 +40,18 @@ jest.mock("@/utils/device", () => ({
 // Mock icons
 jest.mock("@tabler/icons-react", () => ({
     IconArrowRight: () => <div data-testid="icon-arrow-right" />,
+    IconBolt: () => null,
     IconCheck: () => <div data-testid="icon-check" />,
     IconCalendarStats: () => null,
     IconChartBar: () => null,
     IconClipboardList: () => null,
+    IconDeviceMobile: () => null,
     IconDeviceMobileMessage: () => null,
+    IconHistory: () => null,
+    IconShieldCheck: () => null,
     IconSparkles: () => null,
     IconTrophy: () => null,
+    IconUserPlus: () => null,
     IconUsers: () => null,
     IconShieldLock: () => <div data-testid="icon-shield-lock" />,
     IconBallBaseball: () => null,
@@ -237,7 +242,9 @@ describe("Landing Route", () => {
             });
 
             // Hero and Features
-            expect(screen.getByText("RostrHQ")).toBeInTheDocument();
+            expect(
+                screen.getByRole("heading", { name: "RostrHQ" }),
+            ).toBeInTheDocument();
             expect(
                 screen.getByText("The Advantage Starts Here."),
             ).toBeInTheDocument();
