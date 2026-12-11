@@ -1,0 +1,578 @@
+.pageRoot {
+    background-color: var(--bg-body);
+    min-height: 100vh;
+    position: relative;
+}
+
+/* ==========================================================================
+   Sticky Glassmorphic HUD Navbar
+   ========================================================================== */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background-color: light-dark(
+        rgba(240, 245, 247, 0.82),
+        rgba(16, 23, 32, 0.82)
+    );
+    border-bottom: 1px solid
+        light-dark(rgba(16, 23, 32, 0.08), rgba(255, 255, 255, 0.08));
+}
+
+.navBrand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--mantine-color-text);
+}
+
+.navLink {
+    color: light-dark(#374151, #cbd5e1);
+    text-decoration: none;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    transition:
+        color 150ms ease,
+        background-color 150ms ease;
+}
+
+@media (hover: hover) {
+    .navLink:hover {
+        color: light-dark(#101720, #c1eb33);
+        background-color: light-dark(
+            rgba(16, 23, 32, 0.05),
+            rgba(193, 235, 51, 0.1)
+        );
+    }
+}
+
+.limeCtaButton {
+    background-color: #c1eb33;
+    color: #101720;
+    font-weight: 800;
+    border: none;
+    box-shadow: 0 8px 24px rgba(193, 235, 51, 0.25);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .limeCtaButton {
+        transition:
+            transform 180ms ease,
+            box-shadow 180ms ease,
+            background-color 180ms ease;
+    }
+
+    @media (hover: hover) {
+        .limeCtaButton:hover {
+            background-color: #cdf24d;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(193, 235, 51, 0.38);
+        }
+    }
+}
+
+/* ==========================================================================
+   Split-Screen Stadium Floodlight Hero
+   ========================================================================== */
+.heroSection {
+    position: relative;
+    overflow: hidden;
+    background-color: #0b1118;
+    color: #ffffff;
+    padding: 56px 0 64px;
+}
+
+@media (min-width: 62em) {
+    .heroSection {
+        padding: 80px 0 88px;
+    }
+}
+
+.heroBgImage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    opacity: 0.22;
+    filter: saturate(0.6) contrast(1.1);
+}
+
+.heroSpotlight {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+        radial-gradient(
+            circle at 78% 35%,
+            rgba(193, 235, 51, 0.22) 0%,
+            rgba(127, 191, 10, 0.06) 38%,
+            transparent 65%
+        ),
+        radial-gradient(
+            circle at 18% 75%,
+            rgba(34, 184, 207, 0.12) 0%,
+            transparent 50%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(11, 17, 24, 0.85) 0%,
+            rgba(16, 23, 32, 0.94) 100%
+        );
+    pointer-events: none;
+}
+
+.heroGridLines {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: linear-gradient(180deg, black 40%, transparent 100%);
+    pointer-events: none;
+}
+
+.heroEyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(193, 235, 51, 0.12);
+    border: 1px solid rgba(193, 235, 51, 0.35);
+    color: #c1eb33;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.heroTitle {
+    font-size: clamp(2.75rem, 5vw, 4.25rem);
+    font-weight: 900;
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+    color: #ffffff;
+}
+
+.heroAccentText {
+    color: #c1eb33;
+}
+
+.heroPhoneStage {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.heroPhoneGlow {
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(193, 235, 51, 0.28) 0%,
+        transparent 70%
+    );
+    filter: blur(28px);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.phoneBezel {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 290px;
+    padding: 8px;
+    border-radius: 34px;
+    background: linear-gradient(145deg, #273444 0%, #111922 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+@media (min-width: 62em) {
+    .phoneBezel {
+        max-width: 310px;
+        padding: 10px;
+    }
+}
+
+.phoneScreen {
+    border-radius: 26px;
+    overflow: hidden;
+    background-color: #101720;
+}
+
+.floatingChip {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: rgba(20, 29, 39, 0.88);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* ==========================================================================
+   Scoreboard Ticker Strip
+   ========================================================================== */
+.scoreboardStrip {
+    background-color: light-dark(#ffffff, #141d27);
+    border-top: 1px solid
+        light-dark(rgba(16, 23, 32, 0.08), rgba(255, 255, 255, 0.08));
+    border-bottom: 1px solid
+        light-dark(rgba(16, 23, 32, 0.08), rgba(255, 255, 255, 0.08));
+}
+
+.scoreboardCell {
+    padding: 20px 16px;
+    text-align: center;
+}
+
+@media (min-width: 48em) {
+    .scoreboardCell:not(:last-child) {
+        border-right: 1px solid
+            light-dark(rgba(16, 23, 32, 0.08), rgba(255, 255, 255, 0.08));
+    }
+}
+
+.scoreboardStat {
+    font-size: 1.75rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: light-dark(#416500, #c1eb33);
+    line-height: 1.1;
+}
+
+/* ==========================================================================
+   Pinterest-Style Masonry Grid (Desktop/Tablet) + Swipe Track (Mobile)
+   ========================================================================== */
+.masonryGrid {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 4px;
+    padding: 4px 4px 12px;
+    margin-inline: -4px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.masonryGrid::-webkit-scrollbar {
+    display: none;
+}
+
+.masonryGrid > .bentoCard {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+    margin-bottom: 0;
+}
+
+@media (min-width: 48em) {
+    .masonryGrid {
+        display: block;
+        column-count: 2;
+        column-gap: 20px;
+        overflow-x: visible;
+        padding: 0;
+        margin-inline: 0;
+    }
+
+    .masonryGrid > .bentoCard {
+        margin-bottom: 20px;
+    }
+}
+
+@media (min-width: 62em) {
+    .masonryGrid {
+        column-count: 3;
+    }
+}
+
+.bentoCard {
+    position: relative;
+    overflow: hidden;
+    display: inline-block;
+    width: 100%;
+    break-inside: avoid;
+    margin-bottom: 20px;
+    background-color: var(--bg-card);
+    border: 1px solid
+        light-dark(rgba(16, 23, 32, 0.08), rgba(255, 255, 255, 0.07));
+    border-radius: 20px;
+    padding: 26px;
+    box-shadow: var(--shadow-card);
+}
+
+.shapeChamferRight {
+    border-radius: 20px 44px 20px 44px;
+}
+
+.shapeChamferLeft {
+    border-radius: 44px 20px 44px 20px;
+}
+
+.shapePillTop {
+    border-radius: 36px 36px 18px 18px;
+}
+
+.shapeAsymmetric {
+    border-radius: 16px 40px 28px 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bentoCard {
+        transition:
+            transform 200ms ease,
+            border-color 200ms ease,
+            box-shadow 200ms ease;
+    }
+
+    @media (hover: hover) {
+        .bentoCard:hover {
+            transform: translateY(-3px);
+            border-color: light-dark(
+                rgba(127, 191, 10, 0.45),
+                rgba(193, 235, 51, 0.35)
+            );
+            box-shadow: light-dark(
+                0 16px 36px rgba(16, 23, 32, 0.09),
+                0 18px 44px rgba(0, 0, 0, 0.45)
+            );
+        }
+    }
+}
+
+.aiBentoCard {
+    border: 2px solid transparent;
+    background-image:
+        linear-gradient(var(--bg-card), var(--bg-card)),
+        linear-gradient(
+            135deg,
+            var(--mantine-color-grape-5) 0%,
+            var(--mantine-color-cyan-5) 50%,
+            #c1eb33 100%
+        );
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+}
+
+.playbookBentoCard {
+    background: light-dark(
+        linear-gradient(145deg, #ffffff 0%, #f4fce3 100%),
+        linear-gradient(145deg, #1a242f 0%, #1d2b14 100%)
+    );
+    border: 1px solid
+        light-dark(rgba(127, 191, 10, 0.3), rgba(193, 235, 51, 0.25));
+}
+
+.diamondWatermark {
+    position: absolute;
+    right: -28px;
+    bottom: -28px;
+    width: 140px;
+    height: 140px;
+    opacity: light-dark(0.08, 0.1);
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   Interactive Showcases
+   ========================================================================== */
+.showcaseBand {
+    background-color: light-dark(#ffffff, #141d27);
+    border-top: 1px solid
+        light-dark(rgba(16, 23, 32, 0.06), rgba(255, 255, 255, 0.06));
+    border-bottom: 1px solid
+        light-dark(rgba(16, 23, 32, 0.06), rgba(255, 255, 255, 0.06));
+}
+
+.stepButton {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    width: 100%;
+    text-align: left;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background-color: transparent;
+    border: 1px solid
+        light-dark(rgba(16, 23, 32, 0.08), rgba(255, 255, 255, 0.08));
+    cursor: pointer;
+    color: inherit;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        transform 180ms ease;
+}
+
+.stepButtonActive {
+    background-color: light-dark(
+        rgba(127, 191, 10, 0.1),
+        rgba(193, 235, 51, 0.1)
+    );
+    border-color: light-dark(#7fbf0a, #c1eb33);
+}
+
+.stepNumber {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.875rem;
+    background-color: light-dark(
+        rgba(16, 23, 32, 0.07),
+        rgba(255, 255, 255, 0.08)
+    );
+    color: var(--mantine-color-text);
+}
+
+.stepButtonActive .stepNumber {
+    background-color: #c1eb33;
+    color: #101720;
+}
+
+.mobileStepBar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+}
+
+.mobileStepPill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 8px;
+    border-radius: 12px;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    border: 1px solid
+        light-dark(rgba(16, 23, 32, 0.1), rgba(255, 255, 255, 0.1));
+    background-color: var(--bg-card);
+    color: light-dark(#374151, #cbd5e1);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mobileStepPillActive {
+    background-color: #c1eb33;
+    border-color: #c1eb33;
+    color: #101720;
+}
+
+.tabPill {
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    border: 1px solid
+        light-dark(rgba(16, 23, 32, 0.1), rgba(255, 255, 255, 0.1));
+    background-color: var(--bg-card);
+    color: light-dark(#374151, #cbd5e1);
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        border-color 160ms ease;
+}
+
+.tabPillActive {
+    background-color: #c1eb33;
+    border-color: #c1eb33;
+    color: #101720;
+}
+
+.showcaseStage {
+    background: light-dark(#f8fafc, #141d27);
+    border: 1px solid
+        light-dark(rgba(16, 23, 32, 0.08), rgba(255, 255, 255, 0.08));
+    border-radius: 28px;
+    padding: 28px;
+    box-shadow: light-dark(
+        0 24px 60px rgba(16, 23, 32, 0.08),
+        0 28px 70px rgba(0, 0, 0, 0.45)
+    );
+}
+
+@media (min-width: 62em) {
+    .showcaseStage {
+        padding: 48px;
+    }
+}
+
+.carouselControl {
+    background-color: var(--bg-card);
+    color: var(--mantine-color-text);
+    border: 1px solid
+        light-dark(rgba(16, 23, 32, 0.12), rgba(255, 255, 255, 0.14));
+}
+
+.carouselIndicator {
+    background-color: light-dark(
+        rgba(16, 23, 32, 0.2),
+        rgba(255, 255, 255, 0.25)
+    );
+    transition:
+        width 200ms ease,
+        background-color 200ms ease;
+}
+
+.carouselIndicator[data-active] {
+    background-color: #c1eb33;
+    width: 24px;
+}
+
+/* ==========================================================================
+   Chamfered Dugout Final CTA
+   ========================================================================== */
+.dugoutCta {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101720 0%, #1a2b12 58%, #2e4a04 100%);
+    color: #ffffff;
+    border-radius: 28px;
+    border-top-right-radius: 64px;
+    border-bottom-left-radius: 64px;
+    border: 1px solid rgba(193, 235, 51, 0.28);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+}
+
+.dugoutCta::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        circle at 85% 20%,
+        rgba(193, 235, 51, 0.24) 0%,
+        transparent 55%
+    );
+    pointer-events: none;
+}

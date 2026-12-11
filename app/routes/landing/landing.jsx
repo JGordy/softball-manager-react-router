@@ -6,11 +6,14 @@ import { logoutAction } from "@/actions/logout";
 import FeaturesSection from "./components/FeaturesSection";
 import ShowcaseSection from "./components/ShowcaseSection";
 import HeroSection from "./components/HeroSection";
+import LandingNavbar from "./components/LandingNavbar";
 import CTASection from "./components/CTASection";
 import Footer from "./components/Footer";
 
 import { isMobileUserAgent } from "@/utils/device";
 import { appwriteClientContext } from "@/contexts/router";
+
+import classes from "./landing.module.css";
 
 export const links = () => [
     { rel: "canonical", href: "https://www.rostrhq.app/" },
@@ -106,13 +109,7 @@ export default function Landing() {
     };
 
     return (
-        <div
-            style={{
-                backgroundColor: "var(--mantine-color-gray-0)",
-                minHeight: "100vh",
-                position: "relative",
-            }}
-        >
+        <div className={classes.pageRoot}>
             <div
                 style={{
                     position: "fixed",
@@ -125,7 +122,7 @@ export default function Landing() {
                     data-overlay="landing"
                     visible={isNavigating}
                     loaderProps={{
-                        color: "blue.9",
+                        color: "lime",
                         size: "xl",
                         type: "dots",
                         style: { display: isNavigating ? undefined : "none" },
@@ -137,6 +134,8 @@ export default function Landing() {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
             />
+
+            <LandingNavbar isAuthenticated={isAuthenticated} />
 
             <HeroSection
                 isAuthenticated={isAuthenticated}
