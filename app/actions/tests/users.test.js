@@ -666,9 +666,11 @@ describe("Users Actions", () => {
     });
 
     describe("resetPassword", () => {
-        it("should send password reset email", async () => {
+        it("should send password reset OTP", async () => {
             const mockAccount = {
-                createRecovery: jest.fn().mockResolvedValue({}),
+                createRecoveryOTP: jest
+                    .fn()
+                    .mockResolvedValue({ userId: "user-otp-123" }),
             };
             createSessionClient.mockResolvedValue({ account: mockAccount });
 
@@ -679,15 +681,15 @@ describe("Users Actions", () => {
             const result = await resetPassword({
                 values: mockValues,
                 client: { account: mockAccount },
-                requestUrl: "http://localhost:3000/settings",
             });
 
-            expect(mockAccount.createRecovery).toHaveBeenCalledWith(
+            expect(mockAccount.createRecoveryOTP).toHaveBeenCalledWith(
                 "user@example.com",
-                "http://localhost:3000/recovery",
             );
             expect(result.success).toBe(true);
             expect(result.status).toBe(200);
+            expect(result.userId).toBe("user-otp-123");
+            expect(result.action).toBe("password-reset");
         });
     });
 

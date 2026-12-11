@@ -1,9 +1,14 @@
-import { MemoryRouter, useLoaderData, useOutletContext } from "react-router";
-import { render, screen } from "@/utils/test-utils";
+import {
+    MemoryRouter,
+    useLoaderData,
+    useNavigate,
+    useOutletContext,
+} from "react-router";
+import { render, screen, waitFor } from "@/utils/test-utils";
 
 import { createSessionClient } from "@/utils/appwrite/server";
 import { logoutAction } from "@/actions/logout";
-import { updateUser, updateUserPrefs } from "@/actions/users";
+import { resetPassword, updateUser, updateUserPrefs } from "@/actions/users";
 import { mockContext } from "@/utils/mockContext";
 
 import Settings, { loader, action } from "../index";
@@ -12,6 +17,7 @@ import Settings, { loader, action } from "../index";
 jest.mock("react-router", () => ({
     ...jest.requireActual("react-router"),
     useLoaderData: jest.fn(),
+    useNavigate: jest.fn(),
     useOutletContext: jest.fn(),
     useNavigation: jest.fn(() => ({ state: "idle" })),
     useFetcher: jest.fn(() => ({
@@ -58,10 +64,13 @@ describe("Settings Route", () => {
         name: "Test User",
     };
 
+    const mockNavigate = jest.fn();
+
     beforeEach(() => {
         jest.clearAllMocks();
         useOutletContext.mockReturnValue({ user: mockUser });
         useLoaderData.mockReturnValue({ teams: [] });
+        useNavigate.mockReturnValue(mockNavigate);
     });
 
     describe("loader", () => {
@@ -138,6 +147,23 @@ describe("Settings Route", () => {
                 client: expect.anything(),
             });
         });
+
+        it("calls resetPassword on password-reset", async () => {
+            const formData = new FormData();
+            formData.append("_action", "password-reset");
+            formData.append("email", "test@example.com");
+            await action({
+                request: new Request("http://localhost/", {
+                    method: "POST",
+                    body: formData,
+                }),
+                context: mockContext,
+            });
+            expect(resetPassword).toHaveBeenCalledWith({
+                values: { email: "test@example.com" },
+                client: expect.anything(),
+            });
+        });
     });
 
     describe("Component", () => {
@@ -171,6 +197,30 @@ describe("Settings Route", () => {
             expect(
                 screen.getByTestId("desktop-settings-dashboard"),
             ).toBeInTheDocument();
+        });
+
+        it("navigates to /recovery with userId when password-reset succeeds", async () => {
+            useOutletContext.mockReturnValue({
+                user: mockUser,
+                isDesktop: true,
+            });
+            render(
+                <MemoryRouter>
+                    <Settings
+                        actionData={{
+                            action: "password-reset",
+                            success: true,
+                            userId: "user-123",
+                        }}
+                    />
+                </MemoryRouter>,
+            );
+
+            await waitFor(() => {
+                expect(mockNavigate).toHaveBeenCalledWith(
+                    "/recovery?userId=user-123",
+                );
+            });
         });
     });
 });

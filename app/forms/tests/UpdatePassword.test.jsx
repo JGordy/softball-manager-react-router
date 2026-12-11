@@ -87,7 +87,9 @@ describe("UpdatePassword", () => {
                 screen.getByText(/do you want to continue\?/i),
             ).toBeInTheDocument();
             expect(
-                screen.getByText(/we'll send a link to reset your password/i),
+                screen.getByText(
+                    /we'll send a 6-digit code to reset your password/i,
+                ),
             ).toBeInTheDocument();
         });
 

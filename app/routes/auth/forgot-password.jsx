@@ -1,4 +1,5 @@
-import { Link, useActionData, Form } from "react-router";
+import { useEffect } from "react";
+import { Link, useActionData, useNavigate, Form } from "react-router";
 import { Alert, Button, Container, Paper, Text, Title } from "@mantine/core";
 import {
     IconRosetteDiscountCheckFilled,
@@ -35,16 +36,14 @@ export async function action({ request }) {
     }
 
     const { account } = createAdminClient(request);
-    const url = new URL(request.url);
-    // Construct the recovery URL (points to /recovery)
-    const recoveryUrl = `${url.origin}/recovery`;
 
     try {
-        await account.createRecovery(email, recoveryUrl);
+        const token = await account.createRecoveryOTP(email);
         return {
             success: true,
+            userId: token.userId,
             message:
-                "If an account with this email exists, a recovery link has been sent.",
+                "If an account with this email exists, a 6-digit recovery code has been sent.",
         };
     } catch (error) {
         console.error("Recovery request error:", error);
@@ -56,14 +55,27 @@ export async function action({ request }) {
     }
 }
 
+/**
+ * Forgot Password route that sends a 6-digit recovery OTP to the user's email
+ * and navigates to /recovery?userId=... on success.
+ */
 export default function ForgotPassword() {
     const actionData = useActionData();
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        if (actionData?.success && actionData?.userId) {
+            navigate(
+                `/recovery?userId=${encodeURIComponent(actionData.userId)}`,
+            );
+        }
+    }, [actionData, navigate]);
 
     return (
         <Container size={420} my={40}>
             <Title ta="center">Forgot Password?</Title>
             <Text c="dimmed" size="sm" ta="center" mt={5}>
-                Enter your email to get a reset link
+                Enter your email to get a reset code
             </Text>
 
             <Paper withBorder shadow="md" p={30} mt={30} radius="md">
@@ -94,7 +106,7 @@ export default function ForgotPassword() {
                         color="lime"
                         onClick={() => trackEvent("forgot-password-submit")}
                     >
-                        Send Reset Link
+                        Send Reset Code
                     </Button>
                 </Form>
 

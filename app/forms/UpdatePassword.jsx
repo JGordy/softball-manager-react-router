@@ -24,8 +24,8 @@ export default function UpdatePassword({
                 <>
                     <Text c="red">Do you want to continue?</Text>
                     <Text mb="xl">
-                        We&apos;ll send a link to reset your password to your
-                        associated email address.
+                        We&apos;ll send a 6-digit code to reset your password to
+                        your associated email address.
                     </Text>
                     <input type="hidden" name="email" value={user.email} />
 

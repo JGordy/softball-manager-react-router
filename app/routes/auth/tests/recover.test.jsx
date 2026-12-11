@@ -13,6 +13,11 @@ jest.mock("react-router", () => ({
     useSubmit: jest.fn(),
     useNavigation: () => ({ state: "idle" }),
     Form: ({ children, ...props }) => <form {...props}>{children}</form>,
+    Link: ({ children, to, ...props }) => (
+        <a href={to} {...props}>
+            {children}
+        </a>
+    ),
 }));
 
 jest.mock("@/utils/appwrite/server", () => ({
@@ -27,8 +32,44 @@ describe("Recover Route", () => {
     });
 
     describe("action", () => {
+        it("returns error if userId or secret is missing", async () => {
+            const formData = new FormData();
+            formData.append("newPassword", "pass1");
+            formData.append("confirmPassword", "pass1");
+            const request = new Request("http://localhost/recovery", {
+                method: "POST",
+                body: formData,
+            });
+
+            const result = await action({ request });
+            expect(result.success).toBe(false);
+            expect(result.message).toBe(
+                "User ID and recovery code are required.",
+            );
+        });
+
+        it("returns error if OTP code is not 6 digits", async () => {
+            const formData = new FormData();
+            formData.append("userId", "user1");
+            formData.append("secret", "123");
+            formData.append("newPassword", "newpass123");
+            formData.append("confirmPassword", "newpass123");
+            const request = new Request("http://localhost/recovery", {
+                method: "POST",
+                body: formData,
+            });
+
+            const result = await action({ request });
+            expect(result.success).toBe(false);
+            expect(result.message).toBe(
+                "Please enter the 6-digit recovery code.",
+            );
+        });
+
         it("returns error if passwords don't match", async () => {
             const formData = new FormData();
+            formData.append("userId", "user1");
+            formData.append("secret", "123456");
             formData.append("newPassword", "pass1");
             formData.append("confirmPassword", "pass2");
             const request = new Request("http://localhost/recovery", {
@@ -41,10 +82,10 @@ describe("Recover Route", () => {
             expect(result.message).toBe("Passwords do not match");
         });
 
-        it("updates password successfully", async () => {
+        it("updates password successfully with 6-digit OTP", async () => {
             const formData = new FormData();
             formData.append("userId", "user1");
-            formData.append("secret", "secret123");
+            formData.append("secret", "123456");
             formData.append("newPassword", "newpass123");
             formData.append("confirmPassword", "newpass123");
             const request = new Request("http://localhost/recovery", {
@@ -53,13 +94,40 @@ describe("Recover Route", () => {
             });
 
             const mockAccount = {
-                updateRecovery: jest.fn().mockResolvedValue({}),
+                updateRecoveryOTP: jest.fn().mockResolvedValue({}),
             };
             createAdminClient.mockReturnValue({ account: mockAccount });
 
             const result = await action({ request });
 
-            expect(mockAccount.updateRecovery).toHaveBeenCalledWith(
+            expect(mockAccount.updateRecoveryOTP).toHaveBeenCalledWith(
+                "user1",
+                "123456",
+                "newpass123",
+            );
+            expect(result.success).toBe(true);
+        });
+
+        it("updates password successfully with legacy recovery link token", async () => {
+            const formData = new FormData();
+            formData.append("userId", "user1");
+            formData.append("secret", "secret123");
+            formData.append("isLegacy", "true");
+            formData.append("newPassword", "newpass123");
+            formData.append("confirmPassword", "newpass123");
+            const request = new Request("http://localhost/recovery", {
+                method: "POST",
+                body: formData,
+            });
+
+            const mockAccount = {
+                updateRecoveryOTP: jest.fn().mockResolvedValue({}),
+            };
+            createAdminClient.mockReturnValue({ account: mockAccount });
+
+            const result = await action({ request });
+
+            expect(mockAccount.updateRecoveryOTP).toHaveBeenCalledWith(
                 "user1",
                 "secret123",
                 "newpass123",
@@ -74,21 +142,35 @@ describe("Recover Route", () => {
         beforeEach(() => {
             useNavigate.mockReturnValue(mockNavigate);
             useSearchParams.mockReturnValue([
-                new URLSearchParams("userId=user1&secret=secret123"),
+                new URLSearchParams("userId=user1"),
             ]);
         });
 
-        it("renders form when params present", () => {
+        it("renders PinInput and password fields when userId is present without secret", () => {
             render(<Recover />);
             expect(
                 screen.getByText("Create a new password"),
             ).toBeInTheDocument();
-            // Using text search as label search can be tricky with Mantine's required asterisk
+            expect(screen.getAllByLabelText("PinInput")).toHaveLength(6);
+            expect(screen.getByText(/New Password/)).toBeInTheDocument();
+            expect(screen.getByText(/Confirm Password/)).toBeInTheDocument();
+            expect(screen.getByText("Request a new code")).toBeInTheDocument();
+        });
+
+        it("renders legacy form without PinInput when both userId and secret are in URL", () => {
+            useSearchParams.mockReturnValue([
+                new URLSearchParams("userId=user1&secret=secret123"),
+            ]);
+            render(<Recover />);
+            expect(
+                screen.getByText("Create a new password"),
+            ).toBeInTheDocument();
+            expect(screen.queryAllByLabelText("PinInput")).toHaveLength(0);
             expect(screen.getByText(/New Password/)).toBeInTheDocument();
             expect(screen.getByText(/Confirm Password/)).toBeInTheDocument();
         });
 
-        it("shows invalid link message when params missing", () => {
+        it("shows invalid link message when userId is missing", () => {
             useSearchParams.mockReturnValue([new URLSearchParams("")]);
             render(<Recover />);
             expect(
