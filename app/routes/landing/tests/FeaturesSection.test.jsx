@@ -94,4 +94,42 @@ describe("FeaturesSection", () => {
             ),
         ).toBeInTheDocument();
     });
+
+    it("renders Defensive Playbook feature", () => {
+        expect(screen.getByText("Defensive Playbook")).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                /Interactive 100-scenario slow-pitch training engine with fielder movement and throw vectors/i,
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it("renders Opponent & Matchup History feature", () => {
+        expect(
+            screen.getByText("Opponent & Matchup History"),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                /Track head-to-head records, streaks, and series slash lines against every team/i,
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it("renders Mobile Command Center feature", () => {
+        expect(screen.getByText("Mobile Command Center")).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                /Sculpted team cards, quick actions, and in-place RSVP built for game day/i,
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it("renders Guest Player Conversion feature", () => {
+        expect(screen.getByText("Guest Player Conversion")).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                /Reuse former subs in lineups and convert them to full members with retroactive stats/i,
+            ),
+        ).toBeInTheDocument();
+    });
 });
