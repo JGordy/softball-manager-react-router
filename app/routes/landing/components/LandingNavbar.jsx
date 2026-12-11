@@ -7,6 +7,28 @@ import branding from "@/constants/branding";
 import classes from "../landing.module.css";
 
 /**
+ * Smoothly scrolls to an in-page anchor target while respecting reduced motion.
+ *
+ * @param {React.MouseEvent<HTMLAnchorElement>} event - Anchor click event.
+ * @param {string} targetId - Element ID (without `#`) to scroll into view.
+ */
+function handleAnchorClick(event, targetId) {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+
+    event.preventDefault();
+    const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    target.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+    });
+    window.history?.replaceState(null, "", `#${targetId}`);
+}
+
+/**
  * Sticky glassmorphic navigation bar for the landing page.
  *
  * @param {object} props
@@ -17,7 +39,11 @@ export default function LandingNavbar({ isAuthenticated }) {
         <Box component="header" className={classes.navbar}>
             <Container size="lg" py="sm">
                 <Group justify="space-between" align="center" wrap="nowrap">
-                    <a href="#top" className={classes.navBrand}>
+                    <a
+                        href="#top"
+                        onClick={(e) => handleAnchorClick(e, "top")}
+                        className={classes.navBrand}
+                    >
                         <Image
                             src="/images/home-plate-icon.png"
                             alt=""
@@ -35,13 +61,25 @@ export default function LandingNavbar({ isAuthenticated }) {
                     </a>
 
                     <Group gap="xs" visibleFrom="sm">
-                        <a href="#features" className={classes.navLink}>
+                        <a
+                            href="#features"
+                            onClick={(e) => handleAnchorClick(e, "features")}
+                            className={classes.navLink}
+                        >
                             Features
                         </a>
-                        <a href="#gameday" className={classes.navLink}>
+                        <a
+                            href="#gameday"
+                            onClick={(e) => handleAnchorClick(e, "gameday")}
+                            className={classes.navLink}
+                        >
                             Gameday
                         </a>
-                        <a href="#arena" className={classes.navLink}>
+                        <a
+                            href="#arena"
+                            onClick={(e) => handleAnchorClick(e, "arena")}
+                            className={classes.navLink}
+                        >
                             Explore
                         </a>
                     </Group>
