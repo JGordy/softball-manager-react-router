@@ -341,10 +341,16 @@ export default function DesktopInfoPanel({
                         <DrawerContainer
                             opened={locationOpened}
                             onClose={locationHandlers.close}
-                            title="Location Details"
-                            size="sm"
+                            aria-label="Location Details"
+                            padding={0}
+                            withCloseButton={false}
+                            size="lg"
                         >
-                            <ParkDetailsDrawer park={park} />
+                            <ParkDetailsDrawer
+                                park={park}
+                                game={game}
+                                onClose={locationHandlers.close}
+                            />
                         </DrawerContainer>
                     ) : null
                 }

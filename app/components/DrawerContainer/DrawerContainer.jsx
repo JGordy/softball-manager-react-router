@@ -72,6 +72,15 @@ export default function DrawerContainer({
             size={finalSize}
             styles={{
                 content: {
+                    overflowX: "hidden",
+                    borderTop:
+                        finalPosition === "bottom"
+                            ? "1px solid var(--mantine-color-default-border)"
+                            : undefined,
+                    borderLeft:
+                        finalPosition === "right"
+                            ? "1px solid var(--mantine-color-default-border)"
+                            : undefined,
                     borderBottomRightRadius: "0px",
                     borderBottomLeftRadius: "0px",
                     borderTopLeftRadius:
@@ -79,6 +88,15 @@ export default function DrawerContainer({
                     borderTopRightRadius:
                         finalPosition === "right" ? "0px" : undefined,
                 },
+                body:
+                    padding === 0
+                        ? {
+                              flex: 1,
+                              height: "100%",
+                              display: "flex",
+                              flexDirection: "column",
+                          }
+                        : undefined,
             }}
             title={title}
             zIndex={zIndex}

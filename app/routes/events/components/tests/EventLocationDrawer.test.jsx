@@ -5,13 +5,15 @@ import EventLocationDrawer from "../EventLocationDrawer";
 jest.mock(
     "@/components/DrawerContainer",
     () =>
-        ({ children, opened, title }) =>
-            opened ? (
-                <div role="dialog" aria-label={title}>
-                    <h2>{title}</h2>
+        ({ children, opened, title, "aria-label": ariaLabel }) => {
+            const label = ariaLabel || title;
+            return opened ? (
+                <div role="dialog" aria-label={label}>
+                    <h2>{label}</h2>
                     {children}
                 </div>
-            ) : null,
+            ) : null;
+        },
 );
 
 // Mock DeferredLoader
