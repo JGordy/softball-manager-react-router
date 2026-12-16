@@ -381,6 +381,7 @@ export default function MobileEventDetailsView({
                 opened={locationDrawerOpened}
                 onClose={locationDrawerHandlers.close}
                 deferredData={deferredData}
+                game={game}
             />
 
             {/* Previous Matchups Drawer */}

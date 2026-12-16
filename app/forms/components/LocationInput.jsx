@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
 import { Autocomplete, Loader, Text } from "@mantine/core";
-import { useLoadScript } from "@react-google-maps/api";
-
-const libraries = ["places"];
+import useGoogleMaps from "@/hooks/useGoogleMaps";
 
 export default function LocationInput({
     label = "Location",
@@ -20,10 +18,7 @@ export default function LocationInput({
         setInputValue(defaultValue);
     }, [defaultValue]);
 
-    const { isLoaded, loadError } = useLoadScript({
-        googleMapsApiKey: import.meta.env.VITE_GOOGLE_SERVICES_API_KEY,
-        libraries,
-    });
+    const { isLoaded, loadError } = useGoogleMaps();
 
     useEffect(() => {
         if (inputValue && isLoaded) {
