@@ -20,11 +20,14 @@ const mockGoogleMap = jest.fn(({ children, options, center, zoom }) => (
     </div>
 ));
 
-const mockMarker = jest.fn(({ position, title }) => (
+const mockMarker = jest.fn(({ position, title, icon }) => (
     <div
         data-testid="google-map-marker"
         data-position={JSON.stringify(position)}
         data-title={title}
+        data-has-custom-icon={Boolean(
+            icon?.url?.startsWith("data:image/svg+xml"),
+        )}
     />
 ));
 
@@ -68,6 +71,8 @@ describe("ParkMap", () => {
 
         const marker = screen.getByTestId("google-map-marker");
         expect(marker).toHaveAttribute("data-title", "East Lake Park");
+        expect(marker).toHaveAttribute("data-has-custom-icon", "true");
+        expect(screen.getByTestId("park-map-vignette")).toBeInTheDocument();
     });
 
     it("applies dark mode map styles when computed color scheme is dark", () => {

@@ -8,6 +8,16 @@ const MAP_CONTAINER_STYLE = {
     height: "100%",
 };
 
+const SOFTBALL_PIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="46" viewBox="0 0 38 46" fill="none">
+  <path d="M19 2C9.611 2 2 9.611 2 19c0 11.4 14.3 23.4 16.1 24.9a1.4 1.4 0 0 0 1.8 0C21.7 42.4 36 30.4 36 19 36 9.611 28.389 2 19 2Z" fill="#CCFF33" stroke="#111827" stroke-width="2.5"/>
+  <rect x="13" y="13" width="12" height="12" rx="1.5" transform="rotate(45 19 19)" fill="#111827"/>
+  <circle cx="19" cy="19" r="2" fill="#CCFF33"/>
+</svg>`;
+
+const CUSTOM_MARKER_ICON = {
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(SOFTBALL_PIN_SVG)}`,
+};
+
 /**
  * Velocity Dark-inspired Google Maps JSON styling for dark mode.
  * Hides noisy business POIs while highlighting parks and clean road hierarchy.
@@ -60,6 +70,11 @@ export const DARK_MAP_STYLES = [
         featureType: "road",
         elementType: "labels.text.fill",
         stylers: [{ color: "#64748b" }],
+    },
+    {
+        featureType: "road.local",
+        elementType: "labels",
+        stylers: [{ visibility: "off" }],
     },
     {
         featureType: "road.arterial",
@@ -134,6 +149,11 @@ export const LIGHT_MAP_STYLES = [
         featureType: "road",
         elementType: "geometry.stroke",
         stylers: [{ color: "#cbd5e1" }],
+    },
+    {
+        featureType: "road.local",
+        elementType: "labels",
+        stylers: [{ visibility: "off" }],
     },
     {
         featureType: "road.highway",
@@ -225,15 +245,37 @@ export default function ParkMap({
     }
 
     return (
-        <Box w="100%" h={height} data-testid="park-map-container">
+        <Box
+            w="100%"
+            h={height}
+            pos="relative"
+            data-testid="park-map-container"
+        >
             <GoogleMap
                 mapContainerStyle={MAP_CONTAINER_STYLE}
                 center={center}
                 zoom={16}
                 options={mapOptions}
             >
-                <Marker position={center} title={displayName} />
+                <Marker
+                    position={center}
+                    title={displayName}
+                    icon={CUSTOM_MARKER_ICON}
+                />
             </GoogleMap>
+            <Box
+                data-testid="park-map-vignette"
+                style={{
+                    position: "absolute",
+                    inset: 0,
+                    pointerEvents: "none",
+                    zIndex: 1,
+                    background:
+                        colorScheme === "dark"
+                            ? "radial-gradient(circle at center, transparent 48%, rgba(17, 24, 39, 0.55) 100%)"
+                            : "radial-gradient(circle at center, transparent 58%, rgba(226, 232, 240, 0.45) 100%)",
+                }}
+            />
         </Box>
     );
 }
