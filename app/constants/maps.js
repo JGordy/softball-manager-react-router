@@ -3,6 +3,22 @@ export const MAP_CONTAINER_STYLE = {
     height: "100%",
 };
 
+/**
+ * Checks whether both latitude and longitude are finite numbers.
+ *
+ * @param {unknown} latitude
+ * @param {unknown} longitude
+ * @returns {boolean}
+ */
+export function hasValidCoordinates(latitude, longitude) {
+    return (
+        typeof latitude === "number" &&
+        Number.isFinite(latitude) &&
+        typeof longitude === "number" &&
+        Number.isFinite(longitude)
+    );
+}
+
 const SOFTBALL_PIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="46" viewBox="0 0 38 46" fill="none">
   <path d="M19 2C9.611 2 2 9.611 2 19c0 11.4 14.3 23.4 16.1 24.9a1.4 1.4 0 0 0 1.8 0C21.7 42.4 36 30.4 36 19 36 9.611 28.389 2 19 2Z" fill="#CCFF33" stroke="#111827" stroke-width="2.5"/>
   <rect x="13" y="13" width="12" height="12" rx="1.5" transform="rotate(45 19 19)" fill="#111827"/>

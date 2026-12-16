@@ -13,6 +13,7 @@ import ParkDetailsDrawer from "./ParkDetailsDrawer";
  * @param {Function} props.onClose - Callback to close the drawer.
  * @param {Promise|Object} props.deferredData - Resolved or pending data for park details.
  * @param {Object} [props.game] - Event/game record for header context and location notes.
+ * @param {string} [props.size="78%"] - Drawer size passed to DrawerContainer.
  * @returns {React.ReactElement} The location/park details drawer.
  */
 export default function EventLocationDrawer({
@@ -20,6 +21,7 @@ export default function EventLocationDrawer({
     onClose,
     deferredData,
     game,
+    size = "78%",
 }) {
     // If deferredData is already resolved and park is explicitly missing, render nothing.
     if (
@@ -37,7 +39,7 @@ export default function EventLocationDrawer({
             aria-label="Location Details"
             padding={0}
             withCloseButton={false}
-            size="78%"
+            size={size}
         >
             <DeferredLoader
                 resolve={deferredData}

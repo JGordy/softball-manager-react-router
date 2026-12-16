@@ -7,6 +7,7 @@ import {
     DARK_MAP_STYLES,
     LIGHT_MAP_STYLES,
     MAP_CONTAINER_STYLE,
+    hasValidCoordinates,
 } from "@/constants/maps";
 
 /**
@@ -29,11 +30,7 @@ export default function ParkMap({
     const { isLoaded, loadError } = useGoogleMaps();
     const colorScheme = useComputedColorScheme("light");
 
-    const hasCoordinates =
-        typeof latitude === "number" &&
-        Number.isFinite(latitude) &&
-        typeof longitude === "number" &&
-        Number.isFinite(longitude);
+    const hasCoordinates = hasValidCoordinates(latitude, longitude);
 
     const center = useMemo(
         () => (hasCoordinates ? { lat: latitude, lng: longitude } : undefined),
@@ -59,8 +56,22 @@ export default function ParkMap({
         [colorScheme],
     );
 
-    if (!hasCoordinates || loadError) {
+    if (!hasCoordinates) {
         return null;
+    }
+
+    if (loadError) {
+        return (
+            <Box
+                w="100%"
+                h={height}
+                data-testid="park-map-error-fallback"
+                style={{
+                    backgroundColor:
+                        colorScheme === "dark" ? "#111827" : "#eef2f6",
+                }}
+            />
+        );
     }
 
     if (!isLoaded) {

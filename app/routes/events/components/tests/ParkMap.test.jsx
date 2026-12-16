@@ -115,20 +115,16 @@ describe("ParkMap", () => {
         ).not.toBeInTheDocument();
     });
 
-    it("returns null when Google Maps fails to load", () => {
+    it("renders themed fallback box when Google Maps fails to load", () => {
         useGoogleMaps.mockReturnValue({
             isLoaded: false,
             loadError: new Error("Failed to load"),
         });
 
-        const { container } = render(
-            <ParkMap latitude={33.749} longitude={-84.388} />,
-        );
+        render(<ParkMap latitude={33.749} longitude={-84.388} />);
+        expect(screen.queryByTestId("google-map")).not.toBeInTheDocument();
         expect(
-            screen.queryByTestId("park-map-container"),
-        ).not.toBeInTheDocument();
-        expect(
-            container.querySelector(".mantine-Skeleton-root"),
-        ).not.toBeInTheDocument();
+            screen.getByTestId("park-map-error-fallback"),
+        ).toBeInTheDocument();
     });
 });

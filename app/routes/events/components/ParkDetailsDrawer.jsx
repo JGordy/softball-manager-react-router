@@ -20,6 +20,7 @@ import {
 } from "@tabler/icons-react";
 import { trackEvent } from "@/utils/analytics";
 import { formatGameTime } from "@/utils/dateTime";
+import { hasValidCoordinates } from "@/constants/maps";
 import ParkMap from "./ParkMap";
 
 /**
@@ -53,11 +54,7 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
     const colorScheme = useComputedColorScheme("light");
     const isDark = colorScheme === "dark";
 
-    const hasCoordinates =
-        typeof park?.latitude === "number" &&
-        Number.isFinite(park.latitude) &&
-        typeof park?.longitude === "number" &&
-        Number.isFinite(park.longitude);
+    const hasCoordinates = hasValidCoordinates(park?.latitude, park?.longitude);
 
     const headerTitle = getEventHeaderTitle(game);
     const formattedGameTime = game?.gameDate

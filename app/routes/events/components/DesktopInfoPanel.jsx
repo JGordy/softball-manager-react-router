@@ -26,7 +26,7 @@ import MatchupHistoryDrawer from "@/components/MatchupHistoryDrawer";
 import { formatGameTime } from "@/utils/dateTime";
 
 import CalendarDetails from "./CalendarDetails";
-import ParkDetailsDrawer from "./ParkDetailsDrawer";
+import EventLocationDrawer from "./EventLocationDrawer";
 import AwardsDrawerContents from "./AwardsDrawerContents";
 import { isUserAwardWinner } from "@/utils/awards";
 
@@ -331,30 +331,13 @@ export default function DesktopInfoPanel({
             </DeferredLoader>
 
             {/* Location drawer */}
-            <DeferredLoader
-                resolve={deferredData}
-                fallback={null}
-                errorElement={null}
-            >
-                {({ park }) =>
-                    park ? (
-                        <DrawerContainer
-                            opened={locationOpened}
-                            onClose={locationHandlers.close}
-                            aria-label="Location Details"
-                            padding={0}
-                            withCloseButton={false}
-                            size="lg"
-                        >
-                            <ParkDetailsDrawer
-                                park={park}
-                                game={game}
-                                onClose={locationHandlers.close}
-                            />
-                        </DrawerContainer>
-                    ) : null
-                }
-            </DeferredLoader>
+            <EventLocationDrawer
+                opened={locationOpened}
+                onClose={locationHandlers.close}
+                deferredData={deferredData}
+                game={game}
+                size="lg"
+            />
 
             {/* Awards drawer */}
             {gameIsPast && (
