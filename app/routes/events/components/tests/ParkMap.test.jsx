@@ -1,7 +1,8 @@
 import { useComputedColorScheme } from "@mantine/core";
 import { render, screen } from "@/utils/test-utils";
 import useGoogleMaps from "@/hooks/useGoogleMaps";
-import ParkMap, { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../ParkMap";
+import ParkMap from "../ParkMap";
+import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "@/constants/maps";
 
 jest.mock("@/hooks/useGoogleMaps", () => jest.fn());
 
