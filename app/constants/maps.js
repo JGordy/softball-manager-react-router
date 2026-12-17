@@ -21,7 +21,7 @@ export function hasValidCoordinates(latitude, longitude) {
 
 const SOFTBALL_PIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="46" viewBox="0 0 38 46" fill="none">
   <path d="M19 2C9.611 2 2 9.611 2 19c0 11.4 14.3 23.4 16.1 24.9a1.4 1.4 0 0 0 1.8 0C21.7 42.4 36 30.4 36 19 36 9.611 28.389 2 19 2Z" fill="#CCFF33" stroke="#111827" stroke-width="2.5"/>
-  <path d="M19 28 L10 19 Q19 7 28 19 Z" fill="#111827" stroke="#111827" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M19 28 L10 19 C11 13.5 14.5 11.5 19 11.5 C23.5 11.5 27 13.5 28 19 Z" fill="#111827" stroke="#111827" stroke-width="1" stroke-linejoin="round"/>
   <path d="M19 26 L22 23 L19 20 L16 23 Z" stroke="#CCFF33" stroke-width="1.3" fill="none"/>
   <circle cx="19" cy="23" r="0.9" fill="#CCFF33"/>
 </svg>`;
