@@ -283,8 +283,8 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
                     zIndex: 10,
                     borderRadius: 28,
                     backgroundColor: isDark
-                        ? "rgba(16, 23, 32, 0.94)"
-                        : "rgba(255, 255, 255, 0.94)",
+                        ? "rgba(16, 23, 32, 0.82)"
+                        : "rgba(255, 255, 255, 0.86)",
                     backdropFilter: "blur(16px)",
                     WebkitBackdropFilter: "blur(16px)",
                     boxShadow: isDark
