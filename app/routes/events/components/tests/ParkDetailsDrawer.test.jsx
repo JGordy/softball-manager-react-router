@@ -125,6 +125,24 @@ describe("ParkDetailsDrawer", () => {
         expect(screen.getByText("Practice")).toBeInTheDocument();
     });
 
+    it("strips trailing ', USA' from displayed address while copying full address", () => {
+        const fullAddress = "1530 Woodbine Ave SE, Atlanta, GA 30317, USA";
+        renderComponent({
+            park: {
+                ...mockPark,
+                formattedAddress: fullAddress,
+            },
+        });
+
+        expect(
+            screen.getByText("1530 Woodbine Ave SE, Atlanta, GA 30317"),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(fullAddress)).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+        expect(mockCopy).toHaveBeenCalledWith(fullAddress);
+    });
+
     it("renders Google Maps link", () => {
         renderComponent();
         const link = screen.getByText("Navigate").closest("a");

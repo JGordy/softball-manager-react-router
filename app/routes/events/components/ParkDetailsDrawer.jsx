@@ -2,7 +2,6 @@ import {
     ActionIcon,
     Box,
     Button,
-    Card,
     Flex,
     Group,
     Text,
@@ -38,15 +37,27 @@ function getEventHeaderTitle(game) {
 }
 
 /**
+ * Strip a trailing country suffix (e.g. ", USA") for cleaner display while
+ * preserving the full address for clipboard copy.
+ *
+ * @param {string} [address] - Formatted address string.
+ * @returns {string}
+ */
+function formatDisplayAddress(address) {
+    if (!address) return "";
+    return address.replace(/,\s*USA$/i, "");
+}
+
+/**
  * ParkDetailsDrawer Component
- * Displays a full-bleed interactive map of the park (when coordinates are available)
- * with an optional opponent/date header card, park details + location notes card,
- * inline copy action, and Navigate CTA.
+ * Displays a flush dark/light header with matchup/date info, a full-bleed
+ * interactive map of the park (when coordinates are available), and a floating
+ * concentric-radius address & Navigate CTA card.
  *
  * @param {Object} props - Component props.
  * @param {Object} props.park - Park document containing name, address, URI, and coordinates.
  * @param {Object} [props.game] - Event/game record for opponent, date/time, and location notes.
- * @param {Function} [props.onClose] - Callback to close the drawer via the inset close button.
+ * @param {Function} [props.onClose] - Callback to close the drawer via the close button.
  * @returns {React.ReactElement} The park details drawer content.
  */
 export default function ParkDetailsDrawer({ park, game, onClose }) {
@@ -61,6 +72,7 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
         ? formatGameTime(game.gameDate, game.timeZone)
         : null;
     const hasHeaderInfo = Boolean(headerTitle || formattedGameTime);
+    const displayAddress = formatDisplayAddress(park?.formattedAddress);
 
     const handleViewOnGoogleMaps = () => {
         trackEvent("view-park-on-google-maps", { parkId: park.$id });
@@ -72,10 +84,9 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
         <ActionIcon
             onClick={onClose}
             aria-label="Close drawer"
-            variant={showFloatingCloseButton ? "filled" : "subtle"}
-            color={showFloatingCloseButton ? undefined : "gray"}
+            variant="subtle"
             radius="xl"
-            size="lg"
+            size={36}
             style={
                 showFloatingCloseButton
                     ? {
@@ -84,13 +95,19 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
                           right: 14,
                           zIndex: 10,
                           backgroundColor: isDark
-                              ? "rgba(17, 24, 39, 0.78)"
+                              ? "rgba(16, 23, 32, 0.85)"
                               : "rgba(255, 255, 255, 0.9)",
                           color: isDark ? "#f9fafb" : "#111827",
-                          backdropFilter: "blur(6px)",
-                          border: "1px solid var(--mantine-color-default-border)",
+                          backdropFilter: "blur(8px)",
                       }
-                    : { flexShrink: 0 }
+                    : {
+                          flexShrink: 0,
+                          backgroundColor: isDark
+                              ? "rgba(255, 255, 255, 0.08)"
+                              : "rgba(17, 24, 39, 0.06)",
+                          color: isDark ? "#f9fafb" : "#111827",
+                          borderRadius: "50%",
+                      }
             }
         >
             <IconX size={18} />
@@ -99,17 +116,30 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
 
     const detailsContent = (
         <>
-            <Flex align="center" justify="space-between" gap="sm" mb="md">
+            <Flex align="center" justify="space-between" gap="sm" mb={12}>
                 <Flex align="center" gap="sm" style={{ minWidth: 0 }}>
-                    <div style={{ flexShrink: 0 }}>
+                    <Box
+                        style={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: "50%",
+                            backgroundColor: isDark
+                                ? "rgba(255, 255, 255, 0.06)"
+                                : "rgba(17, 24, 39, 0.06)",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                        }}
+                    >
                         <IconMapPin size={18} />
-                    </div>
+                    </Box>
                     <div style={{ minWidth: 0 }}>
-                        <Text size="md" fw={700}>
+                        <Text size="md" fw={700} lh={1.25}>
                             {park?.displayName}
                         </Text>
-                        <Text size="xs" c="dimmed">
-                            {park?.formattedAddress}
+                        <Text size="xs" c="dimmed" mt={2}>
+                            {displayAddress}
                         </Text>
                         {game?.locationNotes && (
                             <Text size="xs" c="blue" mt={2} fw={500}>
@@ -129,14 +159,22 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
                         }
                         variant="subtle"
                         color={clipboard.copied ? "lime" : "gray"}
-                        size="lg"
-                        radius="md"
-                        style={{ flexShrink: 0 }}
+                        size={36}
+                        radius={10}
+                        style={{
+                            flexShrink: 0,
+                            backgroundColor: isDark
+                                ? "rgba(255, 255, 255, 0.06)"
+                                : "rgba(17, 24, 39, 0.06)",
+                            border: isDark
+                                ? "1px solid rgba(255, 255, 255, 0.08)"
+                                : "1px solid rgba(17, 24, 39, 0.08)",
+                        }}
                     >
                         {clipboard.copied ? (
-                            <IconCheck size={18} />
+                            <IconCheck size={17} />
                         ) : (
-                            <IconCopy size={18} />
+                            <IconCopy size={17} />
                         )}
                     </ActionIcon>
                 </Tooltip>
@@ -149,7 +187,7 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 size="sm"
-                radius="xl"
+                radius={12}
                 fullWidth
                 onClick={handleViewOnGoogleMaps}
             >
@@ -196,55 +234,66 @@ export default function ParkDetailsDrawer({ park, game, onClose }) {
             />
 
             {hasHeaderInfo ? (
-                <Card
-                    py="xs"
-                    px="lg"
-                    radius={9999}
-                    shadow="md"
-                    withBorder
+                <Box
+                    px="md"
+                    py={14}
                     style={{
                         position: "absolute",
-                        top: 16,
-                        left: 16,
-                        right: 16,
+                        top: 0,
+                        left: 0,
+                        right: 0,
                         zIndex: 10,
+                        backgroundColor: isDark
+                            ? "rgba(16, 23, 32, 0.82)"
+                            : "rgba(255, 255, 255, 0.86)",
+                        backdropFilter: "blur(16px)",
+                        WebkitBackdropFilter: "blur(16px)",
+                        borderBottom: isDark
+                            ? "1px solid rgba(255, 255, 255, 0.06)"
+                            : "1px solid rgba(17, 24, 39, 0.08)",
                     }}
                 >
                     <Flex align="center" justify="space-between" gap="sm">
                         <div style={{ minWidth: 0 }}>
                             {headerTitle && (
-                                <Text size="sm" fw={700} truncate>
+                                <Text size="md" fw={700} lh={1.25} truncate>
                                     {headerTitle}
                                 </Text>
                             )}
                             {formattedGameTime && (
-                                <Text size="xs" c="dimmed" truncate>
+                                <Text size="xs" c="dimmed" mt={2} truncate>
                                     {formattedGameTime}
                                 </Text>
                             )}
                         </div>
                         {closeButton}
                     </Flex>
-                </Card>
+                </Box>
             ) : (
                 closeButton
             )}
 
-            <Card
-                p="md"
-                radius="xl"
-                shadow="lg"
-                withBorder
+            <Box
+                p={16}
                 style={{
                     position: "absolute",
-                    bottom: 16,
+                    bottom: 34,
                     left: 16,
                     right: 16,
                     zIndex: 10,
+                    borderRadius: 28,
+                    backgroundColor: isDark
+                        ? "rgba(16, 23, 32, 0.82)"
+                        : "rgba(255, 255, 255, 0.86)",
+                    backdropFilter: "blur(16px)",
+                    WebkitBackdropFilter: "blur(16px)",
+                    boxShadow: isDark
+                        ? "0 8px 24px rgba(0, 0, 0, 0.45)"
+                        : "0 8px 24px rgba(15, 23, 42, 0.14)",
                 }}
             >
                 {detailsContent}
-            </Card>
+            </Box>
         </Box>
     );
 }

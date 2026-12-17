@@ -106,8 +106,8 @@ export default function ParkMap({
                     zIndex: 1,
                     background:
                         colorScheme === "dark"
-                            ? "radial-gradient(circle at center, transparent 48%, rgba(17, 24, 39, 0.55) 100%)"
-                            : "radial-gradient(circle at center, transparent 58%, rgba(226, 232, 240, 0.45) 100%)",
+                            ? "radial-gradient(circle at center, transparent 58%, rgba(17, 24, 39, 0.28) 100%)"
+                            : "radial-gradient(circle at center, transparent 62%, rgba(226, 232, 240, 0.35) 100%)",
                 }}
             />
         </Box>
