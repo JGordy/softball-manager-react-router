@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import {
@@ -8,20 +9,35 @@ import {
     Group,
     Text,
     Title,
-    Stack,
     SimpleGrid,
 } from "@mantine/core";
 
 import getGames from "@/utils/getGames";
-import GameCard from "@/components/GameCard";
+import { UpcomingEventCard, MostRecentGameCard } from "@/components/EventCards";
+import AvailabilityPromptDrawer from "@/components/AvailabilityPromptDrawer";
 import { getGameDayStatus } from "@/utils/dateTime";
 
 export default function DesktopDashboard({
     teamList,
     activeTeamId,
     openAddTeamModal,
+    user,
+    userId,
+    attendance = [],
 }) {
     const activeTeam = teamList?.find((t) => t.$id === activeTeamId);
+    const [rsvpGame, setRsvpGame] = useState(null);
+    const [rsvpDrawerOpened, setRsvpDrawerOpened] = useState(false);
+
+    const attendanceMap = useMemo(() => {
+        const map = {};
+        (attendance || []).forEach((item) => {
+            if (item?.gameId) {
+                map[item.gameId] = item.status;
+            }
+        });
+        return map;
+    }, [attendance]);
 
     // Compute games only for the active team
     const { futureGames, pastGames } = getGames({
@@ -44,11 +60,22 @@ export default function DesktopDashboard({
         ];
     }
 
+    const nextUpcomingGameId = upcomingGames.find(
+        (g) => g.eventType !== "practice",
+    )?.$id;
+
     // Recent games should exclude the promoted live game to avoid duplicates
     const recentGames =
         pastGames
             ?.filter((g) => !liveGame || g.$id !== liveGame.$id)
             .slice(0, 4) || [];
+
+    const handleRsvpClick = (game) => {
+        setRsvpGame(game);
+        setRsvpDrawerOpened(true);
+    };
+
+    const effectiveUserId = userId || user?.$id;
 
     return (
         <Box mt="xl">
@@ -76,8 +103,6 @@ export default function DesktopDashboard({
                         </Button>
                     </Group>
 
-                    {/* Calendar row removed */}
-
                     <Grid gap="xl">
                         <Grid.Col span={{ base: 12, lg: 7 }}>
                             <Title order={5} mb="md">
@@ -86,50 +111,22 @@ export default function DesktopDashboard({
                             {upcomingGames.length > 0 ? (
                                 <SimpleGrid cols={2} spacing="md">
                                     {upcomingGames.map((game) => (
-                                        <Card
+                                        <UpcomingEventCard
                                             key={game.$id}
-                                            radius="md"
-                                            p={0}
-                                            pb="sm"
-                                            bg="transparent"
-                                        >
-                                            <GameCard {...game} />
-                                            <Group
-                                                justify="end"
-                                                pt={5}
-                                                mt="-8px"
-                                            >
-                                                {activeTeam?.isManager &&
-                                                    game.eventType !==
-                                                        "practice" && (
-                                                        <Button
-                                                            component={Link}
-                                                            to={`/events/${game.$id}/lineup`}
-                                                            variant="light"
-                                                            radius="xl"
-                                                        >
-                                                            {game.hasLineup
-                                                                ? "Edit Lineup"
-                                                                : "Create Lineup"}
-                                                        </Button>
-                                                    )}
-                                                {game.eventType !==
-                                                    "practice" &&
-                                                    getGameDayStatus(
-                                                        game.gameDate,
-                                                        true,
-                                                    ) === "in progress" && (
-                                                        <Button
-                                                            component={Link}
-                                                            to={`/events/${game.$id}/gameday`}
-                                                            variant="light"
-                                                            radius="xl"
-                                                        >
-                                                            Go Live
-                                                        </Button>
-                                                    )}
-                                            </Group>
-                                        </Card>
+                                            game={game}
+                                            activeTeam={activeTeam}
+                                            attendanceStatus={
+                                                attendanceMap[game.$id]
+                                            }
+                                            showPrimaryActions={
+                                                game.$id === nextUpcomingGameId
+                                            }
+                                            showTeamColor
+                                            softActions
+                                            onRsvpClick={() =>
+                                                handleRsvpClick(game)
+                                            }
+                                        />
                                     ))}
                                 </SimpleGrid>
                             ) : (
@@ -146,53 +143,40 @@ export default function DesktopDashboard({
                                 Recent Results
                             </Title>
                             {recentGames.length > 0 ? (
-                                <Stack gap="md">
+                                <Box pt={4} px={4}>
                                     {recentGames.map((game) => (
-                                        <Card
+                                        <MostRecentGameCard
                                             key={game.$id}
-                                            radius="md"
-                                            p={0}
-                                            pb="sm"
-                                            bg="transparent"
-                                        >
-                                            <GameCard {...game} />
-                                            {game.eventType !== "practice" && (
-                                                <Group
-                                                    justify="end"
-                                                    pt={5}
-                                                    mt="-8px"
-                                                >
-                                                    <Button
-                                                        component={Link}
-                                                        to={`/events/${game.$id}?open=awards`}
-                                                        variant="light"
-                                                        radius="xl"
-                                                        color="blue"
-                                                    >
-                                                        See Awards
-                                                    </Button>
-                                                    <Button
-                                                        component={Link}
-                                                        to={`/events/${game.$id}/gameday`}
-                                                        variant="light"
-                                                        radius="xl"
-                                                    >
-                                                        Recap
-                                                    </Button>
-                                                </Group>
-                                            )}
-                                        </Card>
+                                            game={game}
+                                            activeTeam={activeTeam}
+                                            showTeamColor
+                                            softActions
+                                        />
                                     ))}
-                                </Stack>
+                                </Box>
                             ) : (
                                 <Card radius="md">
-                                    <Text c="dimmed">No past games found.</Text>
+                                    <Text c="dimmed">No recent results.</Text>
                                 </Card>
                             )}
                         </Grid.Col>
                     </Grid>
                 </Box>
             ) : null}
+
+            {effectiveUserId && (
+                <AvailabilityPromptDrawer
+                    opened={rsvpDrawerOpened}
+                    onClose={() => setRsvpDrawerOpened(false)}
+                    game={rsvpGame}
+                    player={user}
+                    userId={effectiveUserId}
+                    teamId={rsvpGame?.teamId || activeTeam?.$id}
+                    initialStatus={
+                        rsvpGame ? attendanceMap[rsvpGame.$id] : null
+                    }
+                />
+            )}
         </Box>
     );
 }
