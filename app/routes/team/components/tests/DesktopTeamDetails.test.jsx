@@ -4,9 +4,21 @@ import getGames from "@/utils/getGames";
 import DesktopTeamDetails from "../DesktopTeamDetails";
 
 // Mock sub-components and utils
-jest.mock("@/components/GameCard", () => ({ primaryColor }) => (
-    <div data-testid="game-card" data-primarycolor={primaryColor} />
-));
+jest.mock("@/components/EventCards", () => ({
+    UpcomingEventCard: ({ game, activeTeam }) => (
+        <div
+            data-testid="game-card"
+            data-primarycolor={game.primaryColor || activeTeam?.primaryColor}
+        />
+    ),
+    MostRecentGameCard: ({ game, activeTeam }) => (
+        <div
+            data-testid="game-card"
+            data-primarycolor={game.primaryColor || activeTeam?.primaryColor}
+        />
+    ),
+}));
+jest.mock("@/components/AvailabilityPromptDrawer", () => () => null);
 jest.mock("../DesktopRosterTable", () => () => (
     <div data-testid="desktop-roster-table" />
 ));

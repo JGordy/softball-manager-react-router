@@ -1,11 +1,29 @@
+import { useMemo, useState } from "react";
 import { Grid, Title, Box, Card, Text, Stack, Group } from "@mantine/core";
 import { Link } from "react-router";
 import { DateTime } from "luxon";
 
-import GameCard from "@/components/GameCard";
+import { UpcomingEventCard, MostRecentGameCard } from "@/components/EventCards";
+import AvailabilityPromptDrawer from "@/components/AvailabilityPromptDrawer";
 import getGames from "@/utils/getGames";
 
 import DesktopRosterTable from "./DesktopRosterTable";
+
+/**
+ * Derives whether a game already has a saved lineup.
+ * @param {Object} game - Game document
+ * @returns {boolean}
+ */
+function hasSavedLineup(game) {
+    if (typeof game.hasLineup === "boolean") {
+        return game.hasLineup;
+    }
+    return !!(
+        game.playerChart &&
+        game.playerChart !== "null" &&
+        game.playerChart !== "[]"
+    );
+}
 
 export default function DesktopTeamDetails({
     team,
@@ -14,8 +32,21 @@ export default function DesktopTeamDetails({
     managerView,
     user,
     teamLogs,
+    attendance = [],
 }) {
     const { seasons } = team;
+    const [rsvpGame, setRsvpGame] = useState(null);
+    const [rsvpDrawerOpened, setRsvpDrawerOpened] = useState(false);
+
+    const attendanceMap = useMemo(() => {
+        const map = {};
+        (attendance || []).forEach((item) => {
+            if (item?.gameId) {
+                map[item.gameId] = item.status;
+            }
+        });
+        return map;
+    }, [attendance]);
 
     // Use getGames to pull future and past games for this team
     const { futureGames, pastGames } = getGames({
@@ -25,6 +56,21 @@ export default function DesktopTeamDetails({
 
     const upcomingGames = futureGames?.slice(0, 3) || [];
     const recentGames = pastGames?.slice(0, 3) || [];
+    const nextUpcomingGameId = upcomingGames.find(
+        (g) => g.eventType !== "practice",
+    )?.$id;
+
+    const activeTeam = {
+        $id: team.$id,
+        name: team.name,
+        primaryColor: team.primaryColor,
+        isManager: managerView,
+    };
+
+    const handleRsvpClick = (game) => {
+        setRsvpGame(game);
+        setRsvpDrawerOpened(true);
+    };
 
     const today = DateTime.local();
     const inProgressSeasons =
@@ -87,11 +133,35 @@ export default function DesktopTeamDetails({
                                 <Title order={4} mb="md">
                                     Upcoming Games
                                 </Title>
-                                <Stack gap="md">
-                                    {upcomingGames.map((game) => (
-                                        <GameCard key={game.$id} {...game} />
-                                    ))}
-                                </Stack>
+                                <Box pt={4} px={4}>
+                                    {upcomingGames.map((game) => {
+                                        const enrichedGame = {
+                                            ...game,
+                                            hasLineup: hasSavedLineup(game),
+                                        };
+                                        return (
+                                            <UpcomingEventCard
+                                                key={game.$id}
+                                                game={enrichedGame}
+                                                activeTeam={activeTeam}
+                                                attendanceStatus={
+                                                    attendanceMap[game.$id]
+                                                }
+                                                showPrimaryActions={
+                                                    game.$id ===
+                                                    nextUpcomingGameId
+                                                }
+                                                showTeamColor
+                                                softActions
+                                                onRsvpClick={() =>
+                                                    handleRsvpClick(
+                                                        enrichedGame,
+                                                    )
+                                                }
+                                            />
+                                        );
+                                    })}
+                                </Box>
                             </Box>
                         )}
 
@@ -100,11 +170,17 @@ export default function DesktopTeamDetails({
                                 <Title order={4}>Recent Results</Title>
                             </Group>
                             {recentGames.length > 0 ? (
-                                <Stack gap="md">
+                                <Box pt={4} px={4}>
                                     {recentGames.map((game) => (
-                                        <GameCard key={game.$id} {...game} />
+                                        <MostRecentGameCard
+                                            key={game.$id}
+                                            game={game}
+                                            activeTeam={activeTeam}
+                                            showTeamColor
+                                            softActions
+                                        />
                                     ))}
-                                </Stack>
+                                </Box>
                             ) : (
                                 <Card radius="md">
                                     <Text c="dimmed">No past games found.</Text>
@@ -128,13 +204,25 @@ export default function DesktopTeamDetails({
                                             style={{ textDecoration: "none" }}
                                         >
                                             <Group justify="space-between">
-                                                <Text
-                                                    fw={500}
-                                                    c="var(--mantine-color-text)"
-                                                >
-                                                    {s.seasonName}
-                                                </Text>
-                                                <Text size="sm" c="dimmed">
+                                                <div>
+                                                    <Text fw={600}>
+                                                        {s.seasonName}
+                                                    </Text>
+                                                    <Text size="xs" c="dimmed">
+                                                        {DateTime.fromISO(
+                                                            s.startDate,
+                                                        ).toFormat(
+                                                            "MMM d",
+                                                        )}{" "}
+                                                        -{" "}
+                                                        {DateTime.fromISO(
+                                                            s.endDate,
+                                                        ).toFormat(
+                                                            "MMM d, yyyy",
+                                                        )}
+                                                    </Text>
+                                                </div>
+                                                <Text size="xs" c="dimmed">
                                                     {s.games?.length || 0} games
                                                 </Text>
                                             </Group>
@@ -146,6 +234,20 @@ export default function DesktopTeamDetails({
                     </Stack>
                 </Grid.Col>
             </Grid>
+
+            {user?.$id && (
+                <AvailabilityPromptDrawer
+                    opened={rsvpDrawerOpened}
+                    onClose={() => setRsvpDrawerOpened(false)}
+                    game={rsvpGame}
+                    player={user}
+                    userId={user.$id}
+                    teamId={rsvpGame?.teamId || team.$id}
+                    initialStatus={
+                        rsvpGame ? attendanceMap[rsvpGame.$id] : null
+                    }
+                />
+            )}
         </Box>
     );
 }
