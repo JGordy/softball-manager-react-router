@@ -142,6 +142,50 @@ describe("MobileEventCards", () => {
                 `/events/${mockUpcomingGame.$id}`,
             );
         });
+
+        it("hides lineup CTA and venue map pin when showPrimaryActions is false", () => {
+            render(
+                <MemoryRouter>
+                    <UpcomingEventCard
+                        game={mockUpcomingGame}
+                        activeTeam={mockActiveTeam}
+                        showPrimaryActions={false}
+                        onRsvpClick={jest.fn()}
+                    />
+                </MemoryRouter>,
+            );
+
+            expect(screen.queryByText("Create Lineup")).not.toBeInTheDocument();
+            expect(screen.queryByText("View Details")).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole("button", { name: "Venue location" }),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.getByRole("button", { name: "RSVP" }),
+            ).toBeInTheDocument();
+        });
+
+        it("applies softActions variant and team color when enabled", () => {
+            render(
+                <MemoryRouter>
+                    <UpcomingEventCard
+                        game={{ ...mockUpcomingGame, primaryColor: "#198754" }}
+                        activeTeam={mockActiveTeam}
+                        showTeamColor
+                        softActions
+                        onRsvpClick={jest.fn()}
+                    />
+                </MemoryRouter>,
+            );
+
+            const rsvpButton = screen.getByRole("button", { name: "RSVP" });
+            expect(rsvpButton).toHaveAttribute("data-variant", "light");
+
+            const lineupLink = screen.getByRole("link", {
+                name: "Create Lineup",
+            });
+            expect(lineupLink).toHaveAttribute("data-variant", "light");
+        });
     });
 
     describe("MostRecentGameCard", () => {
