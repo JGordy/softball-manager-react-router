@@ -1,14 +1,42 @@
+import { useState } from "react";
 import { Container, Grid, Group, Stack, Title } from "@mantine/core";
 import { IconCalendarMonth, IconHistory } from "@tabler/icons-react";
 
 import UserHeader from "@/components/UserHeader";
-import GamesList from "@/components/GamesList";
+import AvailabilityPromptDrawer from "@/components/AvailabilityPromptDrawer";
 import EventsFilter from "./EventsFilter";
+import EventsGameList from "./EventsGameList";
 import { useEventsData } from "../hooks/useEventsData";
 
-export default function DesktopEvents({ teams }) {
+/**
+ * DesktopEvents - Desktop view for the /events route.
+ *
+ * @param {Object} props
+ * @param {Object} props.teams - Object containing `managing` and `playing` team arrays
+ * @param {Array} [props.attendance] - User attendance records
+ * @param {Object} [props.user] - Current user object
+ * @param {string} [props.userId] - Current user ID
+ * @returns {JSX.Element}
+ */
+export default function DesktopEvents({
+    teams,
+    attendance = [],
+    user,
+    userId,
+}) {
+    const [rsvpGame, setRsvpGame] = useState(null);
+    const [rsvpDrawerOpened, setRsvpDrawerOpened] = useState(false);
+
+    const handleRsvpClick = (game) => {
+        setRsvpGame(game);
+        setRsvpDrawerOpened(true);
+    };
+
     const {
         teamsData,
+        teamsById,
+        attendanceMap,
+        nextGameIds,
         filterId,
         onFilterChange,
         showFilters,
@@ -16,7 +44,7 @@ export default function DesktopEvents({ teams }) {
         onCloseFilters,
         filteredFutureGames,
         filteredPastGames,
-    } = useEventsData({ teams });
+    } = useEventsData({ teams, attendance });
 
     return (
         <Container size="xl">
@@ -41,7 +69,15 @@ export default function DesktopEvents({ teams }) {
                             />
                             <Title order={2}>Upcoming Games</Title>
                         </Group>
-                        <GamesList games={filteredFutureGames} height="70vh" />
+                        <EventsGameList
+                            games={filteredFutureGames}
+                            variant="upcoming"
+                            teamsById={teamsById}
+                            attendanceMap={attendanceMap}
+                            nextGameIds={nextGameIds}
+                            onRsvpClick={handleRsvpClick}
+                            height="70vh"
+                        />
                     </Stack>
                 </Grid.Col>
 
@@ -54,10 +90,27 @@ export default function DesktopEvents({ teams }) {
                             />
                             <Title order={2}>Past Games</Title>
                         </Group>
-                        <GamesList games={filteredPastGames} height="70vh" />
+                        <EventsGameList
+                            games={filteredPastGames}
+                            variant="past"
+                            teamsById={teamsById}
+                            height="70vh"
+                        />
                     </Stack>
                 </Grid.Col>
             </Grid>
+
+            <AvailabilityPromptDrawer
+                opened={rsvpDrawerOpened}
+                onClose={() => setRsvpDrawerOpened(false)}
+                game={rsvpGame}
+                player={user}
+                userId={userId}
+                teamId={rsvpGame?.teamId}
+                initialStatus={
+                    rsvpGame ? attendanceMap[rsvpGame.$id || rsvpGame.id] : null
+                }
+            />
         </Container>
     );
 }
