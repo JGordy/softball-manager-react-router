@@ -18,15 +18,17 @@ jest.mock("@/components/UserHeader", () => ({ children, subText }) => (
     </div>
 ));
 
-jest.mock("@/components/GamesList", () => ({ games }) => (
+jest.mock("../EventsGameList", () => ({ games }) => (
     <div data-testid="games-list">
         {games?.length > 0 ? (
-            games.map((g) => <div key={g.id}>{g.name}</div>)
+            games.map((g) => <div key={g.id || g.$id}>{g.name}</div>)
         ) : (
             <div data-testid="empty-list">No games</div>
         )}
     </div>
 ));
+
+jest.mock("@/components/AvailabilityPromptDrawer", () => () => null);
 
 jest.mock("@/utils/getGames");
 
