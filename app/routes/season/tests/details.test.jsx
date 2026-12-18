@@ -134,6 +134,7 @@ describe("SeasonDetails Route", () => {
             expect(result).toEqual({
                 season: { ...mockSeason, parkId: "park-123" },
                 park: mockPark,
+                attendance: [],
                 origin: "",
             });
         });

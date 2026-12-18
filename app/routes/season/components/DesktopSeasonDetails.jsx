@@ -42,6 +42,7 @@ import SeasonMenu from "./SeasonMenu";
 export default function DesktopSeasonDetails({
     season,
     primaryColor,
+    teamName,
     isManager,
     record,
     detailsConfig,
@@ -50,6 +51,8 @@ export default function DesktopSeasonDetails({
     logs = [],
     isArchiveView = false,
     previousSeasonData = null,
+    attendance = [],
+    user,
 }) {
     const isMounted = useHydrated();
 
@@ -220,12 +223,20 @@ export default function DesktopSeasonDetails({
                             <GamesList
                                 games={upcomingGames}
                                 primaryColor={primaryColor}
+                                teamName={teamName}
+                                isManager={isManager}
+                                attendance={attendance}
+                                user={user}
                             />
                         </Tabs.Panel>
                         <Tabs.Panel value="past" pt="md">
                             <GamesList
                                 games={pastGames}
                                 primaryColor={primaryColor}
+                                teamName={teamName}
+                                isManager={isManager}
+                                attendance={attendance}
+                                user={user}
                             />
                         </Tabs.Panel>
                     </TabsWrapper>

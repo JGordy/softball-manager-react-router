@@ -67,6 +67,7 @@ function DetailCard({ icon: Icon, label, value, color, href, rightSection }) {
 export default function MobileSeasonDetails({
     season,
     primaryColor,
+    teamName,
     isManager,
     record,
     detailsConfig,
@@ -75,6 +76,8 @@ export default function MobileSeasonDetails({
     logs = [],
     isArchiveView = false,
     previousSeasonData = null,
+    attendance = [],
+    user,
 }) {
     const battersList = useMemo(() => {
         return (players || []).map((p) => ({
@@ -174,6 +177,10 @@ export default function MobileSeasonDetails({
                     <GamesList
                         games={season.games}
                         primaryColor={primaryColor}
+                        teamName={teamName}
+                        isManager={isManager}
+                        attendance={attendance}
+                        user={user}
                     />
                 </Tabs.Panel>
 
