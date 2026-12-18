@@ -4,16 +4,41 @@ import { DateTime, Settings } from "luxon";
 
 import GamesList from "./GamesList";
 
-// Mock Child Component
-jest.mock("@/components/GameCard", () => {
-    return function MockGameCard({ opponent, gameDate, primaryColor }) {
+jest.mock("@/components/EventCards", () => ({
+    UpcomingEventCard: function MockUpcomingEventCard({
+        game,
+        activeTeam,
+        showPrimaryActions,
+    }) {
         return (
-            <div data-testid="game-card" data-primarycolor={primaryColor}>
-                {opponent} - {gameDate}
+            <div
+                data-testid="game-card"
+                data-variant="upcoming"
+                data-primarycolor={
+                    game.primaryColor || activeTeam?.primaryColor
+                }
+                data-primary-actions={String(!!showPrimaryActions)}
+            >
+                {game.opponent} - {game.gameDate}
             </div>
         );
-    };
-});
+    },
+    MostRecentGameCard: function MockMostRecentGameCard({ game, activeTeam }) {
+        return (
+            <div
+                data-testid="game-card"
+                data-variant="past"
+                data-primarycolor={
+                    game.primaryColor || activeTeam?.primaryColor
+                }
+            >
+                {game.opponent} - {game.gameDate}
+            </div>
+        );
+    },
+}));
+
+jest.mock("@/components/AvailabilityPromptDrawer", () => () => null);
 
 describe("GamesList Component", () => {
     beforeAll(() => {
@@ -89,9 +114,14 @@ describe("GamesList Component", () => {
         const cards = screen.getAllByTestId("game-card");
 
         expect(cards[0]).toHaveTextContent(/Today/i);
+        expect(cards[0]).toHaveAttribute("data-variant", "upcoming");
+        expect(cards[0]).toHaveAttribute("data-primary-actions", "true");
         expect(cards[1]).toHaveTextContent(/Future Game 1/i);
+        expect(cards[1]).toHaveAttribute("data-primary-actions", "false");
         expect(cards[2]).toHaveTextContent(/Future Game 2/i);
+        expect(cards[2]).toHaveAttribute("data-primary-actions", "false");
         expect(cards[3]).toHaveTextContent(/Past Game/i);
+        expect(cards[3]).toHaveAttribute("data-variant", "past");
     });
 
     it("sorts future games descending when sortOrder is 'dsc'", () => {
