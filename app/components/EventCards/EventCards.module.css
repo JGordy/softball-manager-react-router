@@ -79,6 +79,12 @@
     border: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
 }
 
+.softBadgePill {
+    background-color: light-dark(#ffffff, #1a2432);
+    background-image: linear-gradient(var(--badge-bg), var(--badge-bg));
+    border: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
+}
+
 .softActionCircle {
     background-color: light-dark(#ffffff, #1a2432);
     background-image: linear-gradient(var(--ai-bg), var(--ai-bg));
