@@ -47,8 +47,19 @@ describe("GameStatsCard Component", () => {
         const handleClick = jest.fn();
         render(<GameStatsCard {...defaultProps} onClick={handleClick} />);
 
-        fireEvent.click(screen.getByRole("button"));
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: /view stats for thunder vs lightning/i,
+            }),
+        );
         expect(handleClick).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: /open stats details for thunder vs lightning/i,
+            }),
+        );
+        expect(handleClick).toHaveBeenCalledTimes(2);
     });
 
     it("handles multiple extra base hits in summary text", () => {
