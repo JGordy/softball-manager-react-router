@@ -22,6 +22,7 @@ import {
 } from "@tabler/icons-react";
 import { DateTime } from "luxon";
 
+import useHydrated from "@/hooks/useHydrated";
 import { getGameDayStatus } from "@/utils/dateTime";
 import classes from "./EventCards.module.css";
 
@@ -42,15 +43,26 @@ function getMatchupTitle(game, activeTeam) {
 
 /**
  * Format game date and time safely with timezone support.
+ * Uses UTC prior to hydration so SSR and initial client render match.
  * @param {string} dateIso - ISO date string
  * @param {string} [zone] - Optional timezone
+ * @param {boolean} [isMounted=true] - Whether component has hydrated on client
  * @returns {{ shortDate: string, formattedDate: string, shortTime: string, daysUntil: number, isLive: boolean }}
  */
-function parseGameDateTime(dateIso, zone) {
-    const dt = DateTime.fromISO(dateIso, { zone: "utc" }).setZone(
-        zone || undefined,
-    );
-    const now = DateTime.local().setZone(zone || undefined);
+function parseGameDateTime(dateIso, zone, isMounted = true) {
+    const targetZone = zone || (isMounted ? undefined : "UTC");
+    const dt = DateTime.fromISO(dateIso, { zone: "utc" }).setZone(targetZone);
+    const now = DateTime.local().setZone(targetZone);
+
+    if (!dt.isValid) {
+        return {
+            shortDate: "",
+            formattedDate: "",
+            shortTime: "",
+            daysUntil: 0,
+            isLive: false,
+        };
+    }
 
     const daysUntil = Math.ceil(
         (dt.startOf("day").toMillis() - now.startOf("day").toMillis()) /
@@ -61,9 +73,9 @@ function parseGameDateTime(dateIso, zone) {
     const isLive = dayStatus === "in progress";
 
     return {
-        shortDate: dt.isValid ? dt.toFormat("M/d") : "",
-        formattedDate: dt.isValid ? dt.toFormat("EEE, MMM d") : "",
-        shortTime: dt.isValid ? dt.toLocaleString(DateTime.TIME_SIMPLE) : "",
+        shortDate: dt.toFormat("M/d"),
+        formattedDate: dt.toFormat("EEE, MMM d"),
+        shortTime: dt.toLocaleString(DateTime.TIME_SIMPLE),
         daysUntil,
         isLive,
     };
@@ -72,14 +84,15 @@ function parseGameDateTime(dateIso, zone) {
 /**
  * Computes shared card action styling and team color props.
  * @param {Object} params
- * @param {Object} params.game
- * @param {Object} [params.activeTeam]
- * @param {boolean} params.showTeamColor
- * @param {boolean} params.softActions
+ * @param {Object} params.game - Game document
+ * @param {Object} [params.activeTeam] - Active team object
+ * @param {boolean} params.showTeamColor - Whether to tint date badge with team color
+ * @param {boolean} params.softActions - Whether to use light variant action pills
+ * @returns {{ teamColor: string|null, actionVariant: string, pillClassName: string, circleClassName: string }}
  */
 function getCardStyleProps({ game, activeTeam, showTeamColor, softActions }) {
     const teamColor = showTeamColor
-        ? game.primaryColor || activeTeam?.primaryColor
+        ? game.primaryColor || activeTeam?.primaryColor || null
         : null;
     const actionVariant = softActions ? "light" : "filled";
     const pillClassName = softActions
@@ -94,6 +107,13 @@ function getCardStyleProps({ game, activeTeam, showTeamColor, softActions }) {
 
 /**
  * Shared card layout shell for upcoming and past event cards.
+ * @param {Object} params
+ * @param {string} params.gameId - Event document ID
+ * @param {string} params.matchupTitle - Standardized matchup title
+ * @param {JSX.Element} params.headerLeft - Left header badge
+ * @param {JSX.Element|null} params.headerRight - Right header badge
+ * @param {JSX.Element|null} params.actions - Floating bottom-right action bar content
+ * @returns {JSX.Element}
  */
 function EventCardShell({
     gameId,
@@ -106,8 +126,8 @@ function EventCardShell({
         <Card
             radius={28}
             p="lg"
-            pb={32}
-            mb={28}
+            pb={actions ? 32 : "lg"}
+            mb={actions ? 28 : "md"}
             withBorder
             className={classes.eventCard}
             style={{ overflow: "visible" }}
@@ -151,6 +171,11 @@ function EventCardShell({
 
 /**
  * Renders the date/time pill with optional team color tinting.
+ * @param {Object} params
+ * @param {string} params.formattedDate - Formatted date string
+ * @param {string} params.shortTime - Formatted time string
+ * @param {string|null} params.teamColor - Optional team branding color
+ * @returns {JSX.Element}
  */
 function DateTimeBadge({ formattedDate, shortTime, teamColor }) {
     return (
@@ -217,11 +242,14 @@ export function UpcomingEventCard({
     showTeamColor = false,
     softActions = false,
 }) {
+    const isMounted = useHydrated();
     if (!game) return null;
 
+    const gameId = game.$id || game.id;
     const { formattedDate, shortTime, daysUntil, isLive } = parseGameDateTime(
         game.gameDate,
         game.timeZone,
+        isMounted,
     );
 
     const isPractice = game.eventType === "practice";
@@ -261,15 +289,19 @@ export function UpcomingEventCard({
         );
     };
 
-    const actions = !isPractice ? (
+    const hasActions =
+        !isPractice &&
+        (showPrimaryActions || typeof onRsvpClick === "function");
+
+    const actions = hasActions ? (
         <>
             {showPrimaryActions && isManager && (
                 <Button
                     component={Link}
                     to={
                         isLive
-                            ? `/events/${game.$id}/gameday`
-                            : `/events/${game.$id}/lineup`
+                            ? `/events/${gameId}/gameday`
+                            : `/events/${gameId}/lineup`
                     }
                     variant={actionVariant}
                     color={isLive ? "blue" : "lime"}
@@ -290,7 +322,7 @@ export function UpcomingEventCard({
             {showPrimaryActions && !isManager && (
                 <Button
                     component={Link}
-                    to={`/events/${game.$id}`}
+                    to={`/events/${gameId}`}
                     variant={actionVariant}
                     color="lime"
                     radius="xl"
@@ -302,29 +334,31 @@ export function UpcomingEventCard({
                 </Button>
             )}
 
-            <Tooltip label={rsvp.tooltip} withArrow>
-                <Button
-                    component="button"
-                    type="button"
-                    onClick={onRsvpClick}
-                    variant={actionVariant}
-                    color={rsvp.color}
-                    radius="xl"
-                    size="xs"
-                    fw={900}
-                    leftSection={
-                        <RsvpIcon
-                            size={15}
-                            stroke={3}
-                            style={{ marginRight: 2 }}
-                        />
-                    }
-                    className={pillClassName}
-                    aria-label={rsvp.label}
-                >
-                    {rsvp.label}
-                </Button>
-            </Tooltip>
+            {typeof onRsvpClick === "function" && (
+                <Tooltip label={rsvp.tooltip} withArrow>
+                    <Button
+                        component="button"
+                        type="button"
+                        onClick={onRsvpClick}
+                        variant={actionVariant}
+                        color={rsvp.color}
+                        radius="xl"
+                        size="xs"
+                        fw={900}
+                        leftSection={
+                            <RsvpIcon
+                                size={15}
+                                stroke={3}
+                                style={{ marginRight: 2 }}
+                            />
+                        }
+                        className={pillClassName}
+                        aria-label={rsvp.label}
+                    >
+                        {rsvp.label}
+                    </Button>
+                </Tooltip>
+            )}
 
             {showPrimaryActions && (
                 <Tooltip label="Open Venue Map" withArrow>
@@ -347,7 +381,7 @@ export function UpcomingEventCard({
 
     return (
         <EventCardShell
-            gameId={game.$id}
+            gameId={gameId}
             matchupTitle={matchupTitle}
             headerLeft={
                 <Badge
@@ -389,11 +423,14 @@ export function MostRecentGameCard({
     showTeamColor = false,
     softActions = false,
 }) {
+    const isMounted = useHydrated();
     if (!game) return null;
 
+    const gameId = game.$id || game.id;
     const { formattedDate, shortTime } = parseGameDateTime(
         game.gameDate,
         game.timeZone,
+        isMounted,
     );
 
     const isPractice = game.eventType === "practice";
@@ -417,7 +454,7 @@ export function MostRecentGameCard({
 
     const handleShare = (e) => {
         e.preventDefault();
-        const shareUrl = `${window.location.origin}/events/${game.$id}`;
+        const shareUrl = `${window.location.origin}/events/${gameId}`;
         if (navigator.share) {
             navigator
                 .share({
@@ -450,7 +487,7 @@ export function MostRecentGameCard({
         <>
             <Button
                 component={Link}
-                to={`/events/${game.$id}/gameday`}
+                to={`/events/${gameId}/gameday`}
                 variant={actionVariant}
                 color="lime"
                 radius="xl"
@@ -464,7 +501,7 @@ export function MostRecentGameCard({
             <Tooltip label="See Awards" withArrow>
                 <ActionIcon
                     component={Link}
-                    to={`/events/${game.$id}?open=awards`}
+                    to={`/events/${gameId}?open=awards`}
                     variant={actionVariant}
                     color="lime"
                     radius="xl"
@@ -496,7 +533,7 @@ export function MostRecentGameCard({
 
     return (
         <EventCardShell
-            gameId={game.$id}
+            gameId={gameId}
             matchupTitle={matchupTitle}
             headerLeft={
                 <DateTimeBadge
