@@ -61,7 +61,15 @@ function findSeasonWithGames(seasons, today) {
     return defaultSeason;
 }
 
-export default function GamesListContainer({ seasons, primaryColor }) {
+export default function GamesListContainer({
+    seasons,
+    primaryColor,
+    teamId,
+    teamName,
+    managerView = false,
+    attendance = [],
+    user,
+}) {
     const today = DateTime.local();
     const seasonToDisplay = findSeasonWithGames(seasons, today);
     const gamesToDisplay = seasonToDisplay?.games || [];
@@ -78,6 +86,11 @@ export default function GamesListContainer({ seasons, primaryColor }) {
                 games={sortedGames}
                 height="55vh"
                 primaryColor={primaryColor}
+                teamId={teamId}
+                teamName={teamName}
+                isManager={managerView}
+                attendance={attendance}
+                user={user}
             />
         </div>
     );

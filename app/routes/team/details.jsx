@@ -43,6 +43,7 @@ import { renameOpponent, mergeOpponents } from "@/actions/opponents";
 import { getTeamById } from "@/loaders/teams";
 import { getTeamGuestPlayers } from "@/loaders/guests";
 import { getTeamOpponents } from "@/loaders/opponents";
+import { getAttendanceByUserId } from "@/loaders/users";
 
 import { useResponseNotification } from "@/utils/showNotification";
 
@@ -50,7 +51,7 @@ import TeamMenu from "./components/TeamMenu";
 import MobileTeamDetails from "./components/MobileTeamDetails";
 import DesktopTeamDetails from "./components/DesktopTeamDetails";
 import OnboardingTour from "@/components/OnboardingTour";
-import { appwriteClientContext } from "@/contexts/router";
+import { appwriteClientContext, userContext } from "@/contexts/router";
 import { getTeamDetailsSteps } from "./utils/onboardingSteps";
 
 export function links() {
@@ -83,25 +84,33 @@ export async function loader({ request, params, context }) {
     const isBot = isBotUserAgent(request);
 
     let client = context.get(appwriteClientContext);
+    const sessionUser = context.get(userContext);
     if ((isBot || !client) && teamId) {
         const { createAdminClient } = await import("@/utils/appwrite/server");
         client = createAdminClient();
     }
 
     const teamDataResult = await getTeamById({ teamId, client });
-    const [guestPlayers, opponents] = await Promise.all([
+    const [guestPlayers, opponents, attendance] = await Promise.all([
         getTeamGuestPlayers({
             teamId,
             client,
             teamLogs: teamDataResult?.teamLogs,
         }),
         getTeamOpponents({ teamId, client }).catch(() => []),
+        !isBot && sessionUser?.$id
+            ? getAttendanceByUserId({
+                  userId: sessionUser.$id,
+                  client,
+              }).catch(() => [])
+            : Promise.resolve([]),
     ]);
 
     return {
         ...teamDataResult,
         guestPlayers,
         opponents,
+        attendance,
     };
 }
 
@@ -327,6 +336,7 @@ export default function TeamDetails({ actionData, loaderData }) {
         isArchiveView,
         guestPlayers = [],
         opponents = [],
+        attendance = [],
     } = loaderData;
 
     const userId = user && user.$id;
@@ -388,6 +398,7 @@ export default function TeamDetails({ actionData, loaderData }) {
                     managerView={managerView}
                     user={user}
                     teamLogs={teamLogs}
+                    attendance={attendance}
                 />
             </Box>
             <Box hiddenFrom="md">
@@ -398,6 +409,7 @@ export default function TeamDetails({ actionData, loaderData }) {
                     managerView={managerView}
                     user={user}
                     teamLogs={teamLogs}
+                    attendance={attendance}
                     tab={tab}
                     onTabChange={handleTabChange}
                 />

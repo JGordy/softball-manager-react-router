@@ -4,16 +4,48 @@ import { DateTime, Settings } from "luxon";
 
 import GamesList from "./GamesList";
 
-// Mock Child Component
-jest.mock("@/components/GameCard", () => {
-    return function MockGameCard({ opponent, gameDate, primaryColor }) {
+jest.mock("@/components/EventCards", () => ({
+    UpcomingEventCard: function MockUpcomingEventCard({
+        game,
+        activeTeam,
+        showPrimaryActions,
+        attendanceStatus,
+        onRsvpClick,
+    }) {
         return (
-            <div data-testid="game-card" data-primarycolor={primaryColor}>
-                {opponent} - {gameDate}
+            <div
+                data-testid="game-card"
+                data-variant="upcoming"
+                data-primarycolor={
+                    game.primaryColor || activeTeam?.primaryColor
+                }
+                data-teamname={activeTeam?.name || ""}
+                data-teamid={activeTeam?.$id || ""}
+                data-ismanager={String(!!activeTeam?.isManager)}
+                data-attendance={attendanceStatus || ""}
+                data-has-rsvp={String(typeof onRsvpClick === "function")}
+                data-primary-actions={String(!!showPrimaryActions)}
+            >
+                {game.opponent} - {game.gameDate}
             </div>
         );
-    };
-});
+    },
+    MostRecentGameCard: function MockMostRecentGameCard({ game, activeTeam }) {
+        return (
+            <div
+                data-testid="game-card"
+                data-variant="past"
+                data-primarycolor={
+                    game.primaryColor || activeTeam?.primaryColor
+                }
+            >
+                {game.opponent} - {game.gameDate}
+            </div>
+        );
+    },
+}));
+
+jest.mock("@/components/AvailabilityPromptDrawer", () => () => null);
 
 describe("GamesList Component", () => {
     beforeAll(() => {
@@ -89,9 +121,14 @@ describe("GamesList Component", () => {
         const cards = screen.getAllByTestId("game-card");
 
         expect(cards[0]).toHaveTextContent(/Today/i);
+        expect(cards[0]).toHaveAttribute("data-variant", "upcoming");
+        expect(cards[0]).toHaveAttribute("data-primary-actions", "true");
         expect(cards[1]).toHaveTextContent(/Future Game 1/i);
+        expect(cards[1]).toHaveAttribute("data-primary-actions", "false");
         expect(cards[2]).toHaveTextContent(/Future Game 2/i);
+        expect(cards[2]).toHaveAttribute("data-primary-actions", "false");
         expect(cards[3]).toHaveTextContent(/Past Game/i);
+        expect(cards[3]).toHaveAttribute("data-variant", "past");
     });
 
     it("sorts future games descending when sortOrder is 'dsc'", () => {
@@ -102,5 +139,44 @@ describe("GamesList Component", () => {
         expect(cards[1]).toHaveTextContent("Future Game 1");
         expect(cards[2]).toHaveTextContent("Today Game");
         expect(cards[3]).toHaveTextContent("Past Game");
+    });
+
+    it("forwards teamName, teamId, isManager, attendance, and skips practice for nextUpcomingGameId", () => {
+        const listWithPractice = [
+            {
+                $id: "p1",
+                opponent: "Practice",
+                eventType: "practice",
+                gameDate: "2023-06-16T10:00:00.000Z",
+                timeZone: "UTC",
+            },
+            {
+                $id: "g2",
+                opponent: "Real Game",
+                eventType: "game",
+                gameDate: "2023-06-18T10:00:00.000Z",
+                timeZone: "UTC",
+            },
+        ];
+
+        render(
+            <GamesList
+                games={listWithPractice}
+                teamName="Sliders"
+                teamId="team-99"
+                isManager
+                attendance={[{ gameId: "g2", status: "accepted" }]}
+                userId="u1"
+            />,
+        );
+
+        const cards = screen.getAllByTestId("game-card");
+        expect(cards[0]).toHaveAttribute("data-primary-actions", "false");
+        expect(cards[1]).toHaveAttribute("data-primary-actions", "true");
+        expect(cards[1]).toHaveAttribute("data-teamname", "Sliders");
+        expect(cards[1]).toHaveAttribute("data-teamid", "team-99");
+        expect(cards[1]).toHaveAttribute("data-ismanager", "true");
+        expect(cards[1]).toHaveAttribute("data-attendance", "accepted");
+        expect(cards[1]).toHaveAttribute("data-has-rsvp", "true");
     });
 });

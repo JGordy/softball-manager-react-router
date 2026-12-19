@@ -149,6 +149,9 @@ export default function Dashboard({ loaderData, actionData }) {
                     activeTeamId={activeTeamId}
                     setActiveTeamId={setActiveTeamId}
                     openAddTeamModal={openAddTeamModal}
+                    user={user}
+                    userId={userId}
+                    attendance={loaderData?.attendance}
                 />
             </Box>
             <Box hiddenFrom="md">

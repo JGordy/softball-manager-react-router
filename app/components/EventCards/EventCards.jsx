@@ -22,6 +22,7 @@ import {
 } from "@tabler/icons-react";
 import { DateTime } from "luxon";
 
+import useHydrated from "@/hooks/useHydrated";
 import { getGameDayStatus } from "@/utils/dateTime";
 import classes from "./EventCards.module.css";
 
@@ -42,15 +43,26 @@ function getMatchupTitle(game, activeTeam) {
 
 /**
  * Format game date and time safely with timezone support.
+ * Uses UTC prior to hydration so SSR and initial client render match.
  * @param {string} dateIso - ISO date string
  * @param {string} [zone] - Optional timezone
+ * @param {boolean} [isMounted=true] - Whether component has hydrated on client
  * @returns {{ shortDate: string, formattedDate: string, shortTime: string, daysUntil: number, isLive: boolean }}
  */
-function parseGameDateTime(dateIso, zone) {
-    const dt = DateTime.fromISO(dateIso, { zone: "utc" }).setZone(
-        zone || undefined,
-    );
-    const now = DateTime.local().setZone(zone || undefined);
+function parseGameDateTime(dateIso, zone, isMounted = true) {
+    const targetZone = zone || (isMounted ? undefined : "UTC");
+    const dt = DateTime.fromISO(dateIso, { zone: "utc" }).setZone(targetZone);
+    const now = DateTime.local().setZone(targetZone);
+
+    if (!dt.isValid) {
+        return {
+            shortDate: "",
+            formattedDate: "",
+            shortTime: "",
+            daysUntil: 0,
+            isLive: false,
+        };
+    }
 
     const daysUntil = Math.ceil(
         (dt.startOf("day").toMillis() - now.startOf("day").toMillis()) /
@@ -61,13 +73,152 @@ function parseGameDateTime(dateIso, zone) {
     const isLive = dayStatus === "in progress";
 
     return {
-        shortDate: dt.isValid ? dt.toFormat("M/d") : "",
-        formattedDate: dt.isValid ? dt.toFormat("EEE, MMM d") : "",
-        shortTime: dt.isValid ? dt.toLocaleString(DateTime.TIME_SIMPLE) : "",
+        shortDate: dt.toFormat("M/d"),
+        formattedDate: dt.toFormat("EEE, MMM d"),
+        shortTime: dt.toLocaleString(DateTime.TIME_SIMPLE),
         daysUntil,
         isLive,
     };
 }
+
+/**
+ * Computes shared card action styling and team color props.
+ * @param {Object} params
+ * @param {Object} params.game - Game document
+ * @param {Object} [params.activeTeam] - Active team object
+ * @param {boolean} params.showTeamColor - Whether to tint date badge with team color
+ * @param {boolean} params.softActions - Whether to use light variant action pills
+ * @returns {{ teamColor: string|null, actionVariant: string, pillClassName: string, circleClassName: string }}
+ */
+function getCardStyleProps({ game, activeTeam, showTeamColor, softActions }) {
+    const teamColor = showTeamColor
+        ? game.primaryColor || activeTeam?.primaryColor || null
+        : null;
+    const actionVariant = softActions ? "light" : "filled";
+    const pillClassName = softActions
+        ? `${classes.actionPill} ${classes.softActionPill}`
+        : classes.actionPill;
+    const circleClassName = softActions
+        ? `${classes.actionCircle} ${classes.softActionCircle}`
+        : classes.actionCircle;
+
+    return { teamColor, actionVariant, pillClassName, circleClassName };
+}
+
+/**
+ * Shared card layout shell for upcoming and past event cards.
+ * @param {Object} params
+ * @param {string} params.gameId - Event document ID
+ * @param {string} params.matchupTitle - Standardized matchup title
+ * @param {JSX.Element} params.headerLeft - Left header badge
+ * @param {JSX.Element|null} params.headerRight - Right header badge
+ * @param {JSX.Element|null} params.actions - Floating bottom-right action bar content
+ * @returns {JSX.Element}
+ */
+function EventCardShell({
+    gameId,
+    matchupTitle,
+    headerLeft,
+    headerRight,
+    actions,
+}) {
+    return (
+        <Card
+            radius={28}
+            p="lg"
+            pb={actions ? 32 : "lg"}
+            mb={actions ? 28 : "md"}
+            withBorder
+            className={classes.eventCard}
+            style={{ overflow: "visible" }}
+        >
+            <Link
+                to={`/events/${gameId}`}
+                className={classes.cardOverlayLink}
+                aria-label={`View details for ${matchupTitle}`}
+            />
+
+            <Group
+                justify="space-between"
+                align="center"
+                className={classes.cardContent}
+            >
+                {headerLeft}
+                {headerRight}
+            </Group>
+
+            <Box mt={4} mb={6} className={classes.cardContent}>
+                <Text fw={700} size="md" lineClamp={1}>
+                    {matchupTitle}
+                </Text>
+            </Box>
+
+            {actions && (
+                <Group
+                    className={classes.actionBar}
+                    pos="absolute"
+                    bottom={-18}
+                    right={16}
+                    gap={8}
+                    style={{ zIndex: 10 }}
+                >
+                    {actions}
+                </Group>
+            )}
+        </Card>
+    );
+}
+
+/**
+ * Renders the date/time pill with optional team color tinting.
+ * @param {Object} params
+ * @param {string} params.formattedDate - Formatted date string
+ * @param {string} params.shortTime - Formatted time string
+ * @param {string|null} params.teamColor - Optional team branding color
+ * @returns {JSX.Element}
+ */
+function DateTimeBadge({ formattedDate, shortTime, teamColor }) {
+    return (
+        <Badge
+            variant={teamColor ? "filled" : "default"}
+            color={teamColor || undefined}
+            autoContrast={!!teamColor}
+            radius="xl"
+            size="md"
+            fw={700}
+            leftSection={<IconCalendar size={13} stroke={2} />}
+        >
+            {formattedDate} • {shortTime}
+        </Badge>
+    );
+}
+
+const RSVP_CONFIG = {
+    accepted: {
+        label: "Attending",
+        color: "lime",
+        Icon: IconCheck,
+        tooltip: "Attending (Tap to update)",
+    },
+    declined: {
+        label: "Not Attending",
+        color: "red",
+        Icon: IconX,
+        tooltip: "Not Attending (Tap to update)",
+    },
+    tentative: {
+        label: "Maybe",
+        color: "orange",
+        Icon: IconHelpTriangleFilled,
+        tooltip: "Maybe (Tap to update)",
+    },
+    default: {
+        label: "RSVP",
+        color: "lime",
+        Icon: IconCheck,
+        tooltip: "RSVP for Game",
+    },
+};
 
 /**
  * UpcomingEventCard - Upcoming game card with attached lime pill and circular action bubbles.
@@ -91,17 +242,19 @@ export function UpcomingEventCard({
     showTeamColor = false,
     softActions = false,
 }) {
+    const isMounted = useHydrated();
     if (!game) return null;
 
+    const gameId = game.$id || game.id;
     const { formattedDate, shortTime, daysUntil, isLive } = parseGameDateTime(
         game.gameDate,
         game.timeZone,
+        isMounted,
     );
 
     const isPractice = game.eventType === "practice";
     const matchupTitle = getMatchupTitle(game, activeTeam);
 
-    // Compute countdown text
     let countdownText = `${daysUntil} DAYS AWAY!`;
     if (isLive) {
         countdownText = "IN PROGRESS";
@@ -111,41 +264,20 @@ export function UpcomingEventCard({
         countdownText = "1 DAY AWAY!";
     }
 
-    const hasLineup = !!game.hasLineup;
+    const hasLineup =
+        typeof game.hasLineup === "boolean"
+            ? game.hasLineup
+            : !!(
+                  game.playerChart &&
+                  game.playerChart !== "null" &&
+                  game.playerChart !== "[]"
+              );
     const isManager = !!activeTeam?.isManager;
-    const teamColor = showTeamColor
-        ? game.primaryColor || activeTeam?.primaryColor
-        : null;
-    const actionVariant = softActions ? "light" : "filled";
-    const pillClassName = softActions
-        ? `${classes.actionPill} ${classes.softActionPill}`
-        : classes.actionPill;
-    const circleClassName = softActions
-        ? `${classes.actionCircle} ${classes.softActionCircle}`
-        : classes.actionCircle;
+    const { teamColor, actionVariant, pillClassName, circleClassName } =
+        getCardStyleProps({ game, activeTeam, showTeamColor, softActions });
 
-    // RSVP button configuration based on user's current attendance status
-    let rsvpLabel = "RSVP";
-    let rsvpColor = "lime";
-    let RsvpIcon = IconCheck;
-    let rsvpTooltip = "RSVP for Game";
-
-    if (attendanceStatus === "accepted") {
-        rsvpLabel = "Attending";
-        rsvpColor = "lime";
-        RsvpIcon = IconCheck;
-        rsvpTooltip = "Attending (Tap to update)";
-    } else if (attendanceStatus === "declined") {
-        rsvpLabel = "Not Attending";
-        rsvpColor = "red";
-        RsvpIcon = IconX;
-        rsvpTooltip = "Not Attending (Tap to update)";
-    } else if (attendanceStatus === "tentative") {
-        rsvpLabel = "Maybe";
-        rsvpColor = "orange";
-        RsvpIcon = IconHelpTriangleFilled;
-        rsvpTooltip = "Maybe (Tap to update)";
-    }
+    const rsvp = RSVP_CONFIG[attendanceStatus] || RSVP_CONFIG.default;
+    const RsvpIcon = rsvp.Icon;
 
     const handleOpenMap = (e) => {
         e.preventDefault();
@@ -157,29 +289,101 @@ export function UpcomingEventCard({
         );
     };
 
-    return (
-        <Card
-            radius={28}
-            p="lg"
-            pb={32}
-            mb={28}
-            withBorder
-            className={classes.eventCard}
-            style={{ overflow: "visible" }}
-        >
-            {/* Card Overlay Link to event details */}
-            <Link
-                to={`/events/${game.$id}`}
-                className={classes.cardOverlayLink}
-                aria-label={`View details for ${matchupTitle}`}
-            />
+    const hasActions =
+        !isPractice &&
+        (showPrimaryActions || typeof onRsvpClick === "function");
 
-            {/* Header: Countdown pill and Date & Time Glass Pill */}
-            <Group
-                justify="space-between"
-                align="center"
-                className={classes.cardContent}
-            >
+    const actions = hasActions ? (
+        <>
+            {showPrimaryActions && isManager && (
+                <Button
+                    component={Link}
+                    to={
+                        isLive
+                            ? `/events/${gameId}/gameday`
+                            : `/events/${gameId}/lineup`
+                    }
+                    variant={actionVariant}
+                    color={isLive ? "blue" : "lime"}
+                    radius="xl"
+                    size="xs"
+                    fw={900}
+                    tt="uppercase"
+                    className={pillClassName}
+                >
+                    {isLive
+                        ? "Go Live"
+                        : hasLineup
+                          ? "Edit Lineup"
+                          : "Create Lineup"}
+                </Button>
+            )}
+
+            {showPrimaryActions && !isManager && (
+                <Button
+                    component={Link}
+                    to={`/events/${gameId}`}
+                    variant={actionVariant}
+                    color="lime"
+                    radius="xl"
+                    size="xs"
+                    fw={900}
+                    className={pillClassName}
+                >
+                    View Details
+                </Button>
+            )}
+
+            {typeof onRsvpClick === "function" && (
+                <Tooltip label={rsvp.tooltip} withArrow>
+                    <Button
+                        component="button"
+                        type="button"
+                        onClick={onRsvpClick}
+                        variant={actionVariant}
+                        color={rsvp.color}
+                        radius="xl"
+                        size="xs"
+                        fw={900}
+                        leftSection={
+                            <RsvpIcon
+                                size={15}
+                                stroke={3}
+                                style={{ marginRight: 2 }}
+                            />
+                        }
+                        className={pillClassName}
+                        aria-label={rsvp.label}
+                    >
+                        {rsvp.label}
+                    </Button>
+                </Tooltip>
+            )}
+
+            {showPrimaryActions && (
+                <Tooltip label="Open Venue Map" withArrow>
+                    <ActionIcon
+                        type="button"
+                        onClick={handleOpenMap}
+                        variant={actionVariant}
+                        color="lime"
+                        radius="xl"
+                        size={36}
+                        className={circleClassName}
+                        aria-label="Venue location"
+                    >
+                        <IconMapPin size={17} stroke={2.5} />
+                    </ActionIcon>
+                </Tooltip>
+            )}
+        </>
+    ) : null;
+
+    return (
+        <EventCardShell
+            gameId={gameId}
+            matchupTitle={matchupTitle}
+            headerLeft={
                 <Badge
                     variant={isLive ? "light" : "default"}
                     color={isLive ? "lime" : undefined}
@@ -190,121 +394,16 @@ export function UpcomingEventCard({
                 >
                     {countdownText}
                 </Badge>
-                <Badge
-                    variant={teamColor ? "filled" : "default"}
-                    color={teamColor || undefined}
-                    autoContrast={!!teamColor}
-                    radius="xl"
-                    size="md"
-                    fw={700}
-                    leftSection={<IconCalendar size={13} stroke={2} />}
-                >
-                    {formattedDate} • {shortTime}
-                </Badge>
-            </Group>
-
-            {/* Matchup row */}
-            <Box mt={4} mb={6} className={classes.cardContent}>
-                <Text fw={700} size="md" lineClamp={1}>
-                    {matchupTitle}
-                </Text>
-            </Box>
-
-            {/* Attached Action Bar */}
-            {!isPractice && (
-                <Group
-                    className={classes.actionBar}
-                    pos="absolute"
-                    bottom={-18}
-                    right={16}
-                    gap={8}
-                    style={{ zIndex: 10 }}
-                >
-                    {/* Primary CTA */}
-                    {showPrimaryActions && isManager && (
-                        <Button
-                            component={Link}
-                            to={
-                                isLive
-                                    ? `/events/${game.$id}/gameday`
-                                    : `/events/${game.$id}/lineup`
-                            }
-                            variant={actionVariant}
-                            color={isLive ? "blue" : "lime"}
-                            radius="xl"
-                            size="xs"
-                            fw={900}
-                            tt="uppercase"
-                            className={pillClassName}
-                        >
-                            {isLive
-                                ? "Go Live"
-                                : hasLineup
-                                  ? "Edit Lineup"
-                                  : "Create Lineup"}
-                        </Button>
-                    )}
-
-                    {showPrimaryActions && !isManager && (
-                        <Button
-                            component={Link}
-                            to={`/events/${game.$id}`}
-                            variant={actionVariant}
-                            color="lime"
-                            radius="xl"
-                            size="xs"
-                            fw={900}
-                            className={pillClassName}
-                        >
-                            View Details
-                        </Button>
-                    )}
-
-                    {/* Bubble 1: RSVP Button */}
-                    <Tooltip label={rsvpTooltip} withArrow>
-                        <Button
-                            component="button"
-                            type="button"
-                            onClick={onRsvpClick}
-                            variant={actionVariant}
-                            color={rsvpColor}
-                            radius="xl"
-                            size="xs"
-                            fw={900}
-                            leftSection={
-                                <RsvpIcon
-                                    size={15}
-                                    stroke={3}
-                                    style={{ marginRight: 2 }}
-                                />
-                            }
-                            className={pillClassName}
-                            aria-label={rsvpLabel}
-                        >
-                            {rsvpLabel}
-                        </Button>
-                    </Tooltip>
-
-                    {/* Bubble 2: Map Pin Button */}
-                    {showPrimaryActions && (
-                        <Tooltip label="Open Venue Map" withArrow>
-                            <ActionIcon
-                                type="button"
-                                onClick={handleOpenMap}
-                                variant={actionVariant}
-                                color="lime"
-                                radius="xl"
-                                size={36}
-                                className={circleClassName}
-                                aria-label="Venue location"
-                            >
-                                <IconMapPin size={17} stroke={2.5} />
-                            </ActionIcon>
-                        </Tooltip>
-                    )}
-                </Group>
-            )}
-        </Card>
+            }
+            headerRight={
+                <DateTimeBadge
+                    formattedDate={formattedDate}
+                    shortTime={shortTime}
+                    teamColor={teamColor}
+                />
+            }
+            actions={actions}
+        />
     );
 }
 
@@ -324,27 +423,21 @@ export function MostRecentGameCard({
     showTeamColor = false,
     softActions = false,
 }) {
+    const isMounted = useHydrated();
     if (!game) return null;
 
+    const gameId = game.$id || game.id;
     const { formattedDate, shortTime } = parseGameDateTime(
         game.gameDate,
         game.timeZone,
+        isMounted,
     );
 
     const isPractice = game.eventType === "practice";
     const matchupTitle = getMatchupTitle(game, activeTeam);
-    const teamColor = showTeamColor
-        ? game.primaryColor || activeTeam?.primaryColor
-        : null;
-    const actionVariant = softActions ? "light" : "filled";
-    const pillClassName = softActions
-        ? `${classes.actionPill} ${classes.softActionPill}`
-        : classes.actionPill;
-    const circleClassName = softActions
-        ? `${classes.actionCircle} ${classes.softActionCircle}`
-        : classes.actionCircle;
+    const { teamColor, actionVariant, pillClassName, circleClassName } =
+        getCardStyleProps({ game, activeTeam, showTeamColor, softActions });
 
-    // Game result tag
     let resultColor = "gray";
     let resultText = "COMPLETED";
 
@@ -361,7 +454,7 @@ export function MostRecentGameCard({
 
     const handleShare = (e) => {
         e.preventDefault();
-        const shareUrl = `${window.location.origin}/events/${game.$id}`;
+        const shareUrl = `${window.location.origin}/events/${gameId}`;
         if (navigator.share) {
             navigator
                 .share({
@@ -390,42 +483,67 @@ export function MostRecentGameCard({
         }
     };
 
-    return (
-        <Card
-            radius={28}
-            p="lg"
-            pb={32}
-            mb={28}
-            withBorder
-            className={classes.eventCard}
-            style={{ overflow: "visible" }}
-        >
-            {/* Card Overlay Link to event details */}
-            <Link
-                to={`/events/${game.$id}`}
-                className={classes.cardOverlayLink}
-                aria-label={`View details for ${matchupTitle}`}
-            />
-
-            {/* Header: Date & Time Glass Pill and Result Tag */}
-            <Group
-                justify="space-between"
-                align="center"
-                className={classes.cardContent}
+    const actions = !isPractice ? (
+        <>
+            <Button
+                component={Link}
+                to={`/events/${gameId}/gameday`}
+                variant={actionVariant}
+                color="lime"
+                radius="xl"
+                size="xs"
+                fw={900}
+                className={pillClassName}
             >
-                <Badge
-                    variant={teamColor ? "filled" : "default"}
-                    color={teamColor || undefined}
-                    autoContrast={!!teamColor}
-                    radius="xl"
-                    size="md"
-                    fw={700}
-                    leftSection={<IconCalendar size={13} stroke={2} />}
-                >
-                    {formattedDate} • {shortTime}
-                </Badge>
+                Recap
+            </Button>
 
-                {!isPractice && (
+            <Tooltip label="See Awards" withArrow>
+                <ActionIcon
+                    component={Link}
+                    to={`/events/${gameId}?open=awards`}
+                    variant={actionVariant}
+                    color="lime"
+                    radius="xl"
+                    size={36}
+                    className={circleClassName}
+                    aria-label="See Awards"
+                >
+                    <VisuallyHidden>See Awards</VisuallyHidden>
+                    <IconTrophy size={17} stroke={2.5} />
+                </ActionIcon>
+            </Tooltip>
+
+            <Tooltip label="Share Result" withArrow>
+                <ActionIcon
+                    type="button"
+                    onClick={handleShare}
+                    variant={actionVariant}
+                    color="lime"
+                    radius="xl"
+                    size={36}
+                    className={circleClassName}
+                    aria-label="Share match result"
+                >
+                    <IconShare size={17} stroke={2.5} />
+                </ActionIcon>
+            </Tooltip>
+        </>
+    ) : null;
+
+    return (
+        <EventCardShell
+            gameId={gameId}
+            matchupTitle={matchupTitle}
+            headerLeft={
+                <DateTimeBadge
+                    formattedDate={formattedDate}
+                    shortTime={shortTime}
+                    teamColor={teamColor}
+                />
+            }
+            headerRight={
+                !isPractice ? (
                     <Badge
                         variant="light"
                         color={resultColor}
@@ -436,74 +554,9 @@ export function MostRecentGameCard({
                     >
                         {resultText}
                     </Badge>
-                )}
-            </Group>
-
-            {/* Matchup row */}
-            <Box mt={4} mb={6} className={classes.cardContent}>
-                <Text fw={700} size="md" lineClamp={1}>
-                    {matchupTitle}
-                </Text>
-            </Box>
-
-            {/* Attached Action Bar */}
-            {!isPractice && (
-                <Group
-                    className={classes.actionBar}
-                    pos="absolute"
-                    bottom={-18}
-                    right={16}
-                    gap={8}
-                    style={{ zIndex: 10 }}
-                >
-                    {/* Primary CTA: Recap */}
-                    <Button
-                        component={Link}
-                        to={`/events/${game.$id}/gameday`}
-                        variant={actionVariant}
-                        color="lime"
-                        radius="xl"
-                        size="xs"
-                        fw={900}
-                        className={pillClassName}
-                    >
-                        Recap
-                    </Button>
-
-                    {/* Bubble 1: Trophy / Awards button */}
-                    <Tooltip label="See Awards" withArrow>
-                        <ActionIcon
-                            component={Link}
-                            to={`/events/${game.$id}?open=awards`}
-                            variant={actionVariant}
-                            color="lime"
-                            radius="xl"
-                            size={36}
-                            className={circleClassName}
-                            aria-label="See Awards"
-                        >
-                            <VisuallyHidden>See Awards</VisuallyHidden>
-                            <IconTrophy size={17} stroke={2.5} />
-                        </ActionIcon>
-                    </Tooltip>
-
-                    {/* Bubble 2: Share button */}
-                    <Tooltip label="Share Result" withArrow>
-                        <ActionIcon
-                            type="button"
-                            onClick={handleShare}
-                            variant={actionVariant}
-                            color="lime"
-                            radius="xl"
-                            size={36}
-                            className={circleClassName}
-                            aria-label="Share match result"
-                        >
-                            <IconShare size={17} stroke={2.5} />
-                        </ActionIcon>
-                    </Tooltip>
-                </Group>
-            )}
-        </Card>
+                ) : null
+            }
+            actions={actions}
+        />
     );
 }

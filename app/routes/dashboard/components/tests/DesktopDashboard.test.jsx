@@ -8,6 +8,7 @@ import * as dateTimeUtils from "@/utils/dateTime";
 
 jest.mock("@/utils/getGames");
 jest.mock("@/utils/dateTime");
+jest.mock("@/components/AvailabilityPromptDrawer", () => () => null);
 
 describe("DesktopDashboard Component", () => {
     const mockTeamList = [
@@ -42,6 +43,7 @@ describe("DesktopDashboard Component", () => {
                     activeTeamId={activeTeamId}
                     setActiveTeamId={setActiveTeamId}
                     openAddTeamModal={openAddTeamModal}
+                    userId="user-1"
                 />
             </MemoryRouter>
         );
@@ -97,11 +99,11 @@ describe("DesktopDashboard Component", () => {
 
         expect(screen.getByText("Upcoming Games")).toBeInTheDocument();
         expect(screen.getByText(/Upcoming Opponent/i)).toBeInTheDocument();
-        expect(screen.getByText("Create Lineup")).toBeInTheDocument();
+        expect(screen.queryByText("Create Lineup")).not.toBeInTheDocument();
 
         expect(screen.getByText(/Live Opponent/i)).toBeInTheDocument();
-        expect(screen.getByText("Edit Lineup")).toBeInTheDocument();
         expect(screen.getAllByText("Go Live")[0]).toBeInTheDocument();
+        expect(screen.getAllByRole("button", { name: "RSVP" })).toHaveLength(2);
     });
 
     it("displays recent results with appropriate actions", () => {

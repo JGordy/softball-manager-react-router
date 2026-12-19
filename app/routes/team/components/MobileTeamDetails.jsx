@@ -17,6 +17,7 @@ export default function MobileTeamDetails({
     managerView,
     user,
     teamLogs,
+    attendance = [],
     tab,
     onTabChange,
 }) {
@@ -75,8 +76,11 @@ export default function MobileTeamDetails({
                         games={seasons?.[0]?.games}
                         seasons={seasons}
                         teamId={team.$id}
+                        teamName={team.name}
                         managerView={managerView}
                         primaryColor={primaryColor}
+                        attendance={attendance}
+                        user={user}
                     />
                 </Tabs.Panel>
             </TabsWrapper>

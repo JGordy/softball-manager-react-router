@@ -14,9 +14,10 @@ import { updateSeason } from "@/actions/seasons";
 
 import { getSeasonById } from "@/loaders/seasons";
 import { getParkById } from "@/loaders/parks";
+import { getAttendanceByUserId } from "@/loaders/users";
 
 import { useResponseNotification } from "@/utils/showNotification";
-import { appwriteClientContext } from "@/contexts/router";
+import { appwriteClientContext, userContext } from "@/contexts/router";
 
 import DesktopSeasonDetails from "./components/DesktopSeasonDetails";
 import MobileSeasonDetails from "./components/MobileSeasonDetails";
@@ -55,12 +56,22 @@ export async function loader({ request, params, context }) {
     const isBot = isBotUserAgent(request);
 
     let client = context.get(appwriteClientContext);
+    const sessionUser = context.get(userContext);
     if ((isBot || !client) && seasonId) {
         const { createAdminClient } = await import("@/utils/appwrite/server");
         client = createAdminClient();
     }
 
     let park = null;
+    const [seasonResult, attendance] = await Promise.all([
+        getSeasonById({ seasonId, client }),
+        !isBot && sessionUser?.$id
+            ? getAttendanceByUserId({
+                  userId: sessionUser.$id,
+                  client,
+              }).catch(() => [])
+            : Promise.resolve([]),
+    ]);
     const {
         season,
         players,
@@ -68,7 +79,7 @@ export async function loader({ request, params, context }) {
         logs,
         isArchiveView,
         previousSeasonData,
-    } = await getSeasonById({ seasonId, client });
+    } = seasonResult;
 
     if (season.parkId) {
         park = await getParkById({
@@ -85,6 +96,7 @@ export async function loader({ request, params, context }) {
         logs,
         isArchiveView,
         previousSeasonData,
+        attendance,
         origin,
     };
 }
@@ -148,9 +160,8 @@ export async function action({ request, params, context }) {
                 };
             }
 
-            const { updateSeasonRoster } = await import(
-                "@/actions/rosterHistory"
-            );
+            const { updateSeasonRoster } =
+                await import("@/actions/rosterHistory");
             return updateSeasonRoster({
                 playerIds,
                 teamId: season.teamId,
@@ -200,6 +211,7 @@ export default function SeasonDetails({ loaderData, actionData }) {
         logs,
         isArchiveView,
         previousSeasonData,
+        attendance = [],
     } = loaderData;
     const { teams = [] } = season || {};
     const [team] = teams;
@@ -262,6 +274,7 @@ export default function SeasonDetails({ loaderData, actionData }) {
     const sharedProps = {
         season,
         primaryColor,
+        teamName: team?.name,
         isManager,
         record,
         detailsConfig,
@@ -270,6 +283,8 @@ export default function SeasonDetails({ loaderData, actionData }) {
         logs,
         isArchiveView,
         previousSeasonData,
+        attendance,
+        user,
     };
 
     if (isDesktop) {
