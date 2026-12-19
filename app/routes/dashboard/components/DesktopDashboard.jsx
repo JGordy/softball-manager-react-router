@@ -1,6 +1,4 @@
-import { useMemo, useState } from "react";
 import { Link } from "react-router";
-
 import {
     Box,
     Button,
@@ -15,6 +13,7 @@ import {
 import getGames from "@/utils/getGames";
 import { UpcomingEventCard, MostRecentGameCard } from "@/components/EventCards";
 import AvailabilityPromptDrawer from "@/components/AvailabilityPromptDrawer";
+import useRsvpDrawer from "@/hooks/useRsvpDrawer";
 import { getGameDayStatus } from "@/utils/dateTime";
 
 export default function DesktopDashboard({
@@ -26,18 +25,13 @@ export default function DesktopDashboard({
     attendance = [],
 }) {
     const activeTeam = teamList?.find((t) => t.$id === activeTeamId);
-    const [rsvpGame, setRsvpGame] = useState(null);
-    const [rsvpDrawerOpened, setRsvpDrawerOpened] = useState(false);
-
-    const attendanceMap = useMemo(() => {
-        const map = {};
-        (attendance || []).forEach((item) => {
-            if (item?.gameId) {
-                map[item.gameId] = item.status;
-            }
+    const { attendanceMap, effectiveUserId, openRsvp, rsvpDrawerProps } =
+        useRsvpDrawer({
+            attendance,
+            user,
+            userId,
+            fallbackTeamId: activeTeam?.$id,
         });
-        return map;
-    }, [attendance]);
 
     // Compute games only for the active team
     const { futureGames, pastGames } = getGames({
@@ -51,7 +45,6 @@ export default function DesktopDashboard({
     );
 
     // If we have a live game, promote it to the top of upcoming games
-    // regardless of which bucket getGames put it in.
     let upcomingGames = futureGames?.slice(0, 4) || [];
     if (liveGame) {
         upcomingGames = [
@@ -69,13 +62,6 @@ export default function DesktopDashboard({
         pastGames
             ?.filter((g) => !liveGame || g.$id !== liveGame.$id)
             .slice(0, 4) || [];
-
-    const handleRsvpClick = (game) => {
-        setRsvpGame(game);
-        setRsvpDrawerOpened(true);
-    };
-
-    const effectiveUserId = userId || user?.$id;
 
     return (
         <Box mt="xl">
@@ -123,9 +109,7 @@ export default function DesktopDashboard({
                                             }
                                             showTeamColor
                                             softActions
-                                            onRsvpClick={() =>
-                                                handleRsvpClick(game)
-                                            }
+                                            onRsvpClick={() => openRsvp(game)}
                                         />
                                     ))}
                                 </SimpleGrid>
@@ -165,17 +149,7 @@ export default function DesktopDashboard({
             ) : null}
 
             {effectiveUserId && (
-                <AvailabilityPromptDrawer
-                    opened={rsvpDrawerOpened}
-                    onClose={() => setRsvpDrawerOpened(false)}
-                    game={rsvpGame}
-                    player={user}
-                    userId={effectiveUserId}
-                    teamId={rsvpGame?.teamId || activeTeam?.$id}
-                    initialStatus={
-                        rsvpGame ? attendanceMap[rsvpGame.$id] : null
-                    }
-                />
+                <AvailabilityPromptDrawer {...rsvpDrawerProps} />
             )}
         </Box>
     );

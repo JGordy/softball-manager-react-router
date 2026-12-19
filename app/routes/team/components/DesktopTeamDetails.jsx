@@ -1,29 +1,13 @@
-import { useMemo, useState } from "react";
 import { Grid, Title, Box, Card, Text, Stack, Group } from "@mantine/core";
 import { Link } from "react-router";
 import { DateTime } from "luxon";
 
 import { UpcomingEventCard, MostRecentGameCard } from "@/components/EventCards";
 import AvailabilityPromptDrawer from "@/components/AvailabilityPromptDrawer";
+import useRsvpDrawer from "@/hooks/useRsvpDrawer";
 import getGames from "@/utils/getGames";
 
 import DesktopRosterTable from "./DesktopRosterTable";
-
-/**
- * Derives whether a game already has a saved lineup.
- * @param {Object} game - Game document
- * @returns {boolean}
- */
-function hasSavedLineup(game) {
-    if (typeof game.hasLineup === "boolean") {
-        return game.hasLineup;
-    }
-    return !!(
-        game.playerChart &&
-        game.playerChart !== "null" &&
-        game.playerChart !== "[]"
-    );
-}
 
 export default function DesktopTeamDetails({
     team,
@@ -35,20 +19,13 @@ export default function DesktopTeamDetails({
     attendance = [],
 }) {
     const { seasons } = team;
-    const [rsvpGame, setRsvpGame] = useState(null);
-    const [rsvpDrawerOpened, setRsvpDrawerOpened] = useState(false);
-
-    const attendanceMap = useMemo(() => {
-        const map = {};
-        (attendance || []).forEach((item) => {
-            if (item?.gameId) {
-                map[item.gameId] = item.status;
-            }
+    const { attendanceMap, effectiveUserId, openRsvp, rsvpDrawerProps } =
+        useRsvpDrawer({
+            attendance,
+            user,
+            fallbackTeamId: team.$id,
         });
-        return map;
-    }, [attendance]);
 
-    // Use getGames to pull future and past games for this team
     const { futureGames, pastGames } = getGames({
         teams: [team],
         teamId: team.$id,
@@ -65,11 +42,6 @@ export default function DesktopTeamDetails({
         name: team.name,
         primaryColor: team.primaryColor,
         isManager: managerView,
-    };
-
-    const handleRsvpClick = (game) => {
-        setRsvpGame(game);
-        setRsvpDrawerOpened(true);
     };
 
     const today = DateTime.local();
@@ -134,33 +106,22 @@ export default function DesktopTeamDetails({
                                     Upcoming Games
                                 </Title>
                                 <Box pt={4} px={4}>
-                                    {upcomingGames.map((game) => {
-                                        const enrichedGame = {
-                                            ...game,
-                                            hasLineup: hasSavedLineup(game),
-                                        };
-                                        return (
-                                            <UpcomingEventCard
-                                                key={game.$id}
-                                                game={enrichedGame}
-                                                activeTeam={activeTeam}
-                                                attendanceStatus={
-                                                    attendanceMap[game.$id]
-                                                }
-                                                showPrimaryActions={
-                                                    game.$id ===
-                                                    nextUpcomingGameId
-                                                }
-                                                showTeamColor
-                                                softActions
-                                                onRsvpClick={() =>
-                                                    handleRsvpClick(
-                                                        enrichedGame,
-                                                    )
-                                                }
-                                            />
-                                        );
-                                    })}
+                                    {upcomingGames.map((game) => (
+                                        <UpcomingEventCard
+                                            key={game.$id}
+                                            game={game}
+                                            activeTeam={activeTeam}
+                                            attendanceStatus={
+                                                attendanceMap[game.$id]
+                                            }
+                                            showPrimaryActions={
+                                                game.$id === nextUpcomingGameId
+                                            }
+                                            showTeamColor
+                                            softActions
+                                            onRsvpClick={() => openRsvp(game)}
+                                        />
+                                    ))}
                                 </Box>
                             </Box>
                         )}
@@ -235,18 +196,8 @@ export default function DesktopTeamDetails({
                 </Grid.Col>
             </Grid>
 
-            {user?.$id && (
-                <AvailabilityPromptDrawer
-                    opened={rsvpDrawerOpened}
-                    onClose={() => setRsvpDrawerOpened(false)}
-                    game={rsvpGame}
-                    player={user}
-                    userId={user.$id}
-                    teamId={rsvpGame?.teamId || team.$id}
-                    initialStatus={
-                        rsvpGame ? attendanceMap[rsvpGame.$id] : null
-                    }
-                />
+            {effectiveUserId && (
+                <AvailabilityPromptDrawer {...rsvpDrawerProps} />
             )}
         </Box>
     );

@@ -1,10 +1,10 @@
-import { useState } from "react";
 import { Container, Group, Tabs } from "@mantine/core";
 import { IconCalendarMonth } from "@tabler/icons-react";
 
 import UserHeader from "@/components/UserHeader";
 import TabsWrapper from "@/components/TabsWrapper";
 import AvailabilityPromptDrawer from "@/components/AvailabilityPromptDrawer";
+import useRsvpDrawer from "@/hooks/useRsvpDrawer";
 import EventsFilter from "./EventsFilter";
 import EventsGameList from "./EventsGameList";
 import { useEventsData } from "../hooks/useEventsData";
@@ -20,18 +20,15 @@ import { useEventsData } from "../hooks/useEventsData";
  * @returns {JSX.Element}
  */
 export default function MobileEvents({ teams, attendance = [], user, userId }) {
-    const [rsvpGame, setRsvpGame] = useState(null);
-    const [rsvpDrawerOpened, setRsvpDrawerOpened] = useState(false);
-
-    const handleRsvpClick = (game) => {
-        setRsvpGame(game);
-        setRsvpDrawerOpened(true);
-    };
+    const { attendanceMap, openRsvp, rsvpDrawerProps } = useRsvpDrawer({
+        attendance,
+        user,
+        userId,
+    });
 
     const {
         teamsData,
         teamsById,
-        attendanceMap,
         nextGameIds,
         filterId,
         onFilterChange,
@@ -41,7 +38,7 @@ export default function MobileEvents({ teams, attendance = [], user, userId }) {
         filteredFutureGames,
         filteredPastGames,
         hasFutureGames,
-    } = useEventsData({ teams, attendance });
+    } = useEventsData({ teams });
 
     return (
         <Container>
@@ -77,7 +74,7 @@ export default function MobileEvents({ teams, attendance = [], user, userId }) {
                         teamsById={teamsById}
                         attendanceMap={attendanceMap}
                         nextGameIds={nextGameIds}
-                        onRsvpClick={handleRsvpClick}
+                        onRsvpClick={openRsvp}
                         height="65vh"
                     />
                 </Tabs.Panel>
@@ -91,17 +88,7 @@ export default function MobileEvents({ teams, attendance = [], user, userId }) {
                 </Tabs.Panel>
             </TabsWrapper>
 
-            <AvailabilityPromptDrawer
-                opened={rsvpDrawerOpened}
-                onClose={() => setRsvpDrawerOpened(false)}
-                game={rsvpGame}
-                player={user}
-                userId={userId}
-                teamId={rsvpGame?.teamId}
-                initialStatus={
-                    rsvpGame ? attendanceMap[rsvpGame.$id || rsvpGame.id] : null
-                }
-            />
+            <AvailabilityPromptDrawer {...rsvpDrawerProps} />
         </Container>
     );
 }

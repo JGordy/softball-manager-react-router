@@ -10,41 +10,21 @@ describe("useEventsData Hook", () => {
         playing: [{ $id: "team2", name: "Team 2" }],
     };
 
-    const mockAttendance = [
-        { gameId: "g1", status: "accepted" },
-        { gameId: "g2", status: "tentative" },
-    ];
-
     beforeEach(() => {
         jest.clearAllMocks();
         getGamesUtils.default.mockReturnValue({
             futureGames: [
-                {
-                    $id: "g1",
-                    name: "Future 1",
-                    teamId: "team1",
-                    playerChart: '[{"playerId":"p1"}]',
-                },
-                {
-                    $id: "g1b",
-                    name: "Future 1b",
-                    teamId: "team1",
-                    playerChart: "[]",
-                },
-                {
-                    $id: "g2",
-                    name: "Future 2",
-                    teamId: "team2",
-                    playerChart: null,
-                },
+                { $id: "g1", name: "Future 1", teamId: "team1" },
+                { $id: "g1b", name: "Future 1b", teamId: "team1" },
+                { $id: "g2", name: "Future 2", teamId: "team2" },
             ],
             pastGames: [{ $id: "g3", name: "Past 1", teamId: "team1" }],
         });
     });
 
-    it("initializes with default values, computed games, teamsById, attendanceMap, and nextGameIds", () => {
+    it("initializes with default values, computed games, teamsById, and nextGameIds", () => {
         const { result } = renderHook(() =>
-            useEventsData({ teams: mockTeams, attendance: mockAttendance }),
+            useEventsData({ teams: mockTeams }),
         );
 
         expect(result.current.filterId).toBe("all");
@@ -54,40 +34,19 @@ describe("useEventsData Hook", () => {
         expect(result.current.hasFutureGames).toBe(true);
         expect(result.current.teamsData).toHaveLength(2);
 
-        // teamsById preserves isManager
         expect(result.current.teamsById.team1.isManager).toBe(true);
         expect(result.current.teamsById.team2.isManager).toBe(false);
 
-        // attendanceMap maps gameId -> status
-        expect(result.current.attendanceMap).toEqual({
-            g1: "accepted",
-            g2: "tentative",
-        });
-
-        // nextGameIds includes only the earliest non-practice game per team
         expect(result.current.nextGameIds.has("g1")).toBe(true);
         expect(result.current.nextGameIds.has("g1b")).toBe(false);
         expect(result.current.nextGameIds.has("g2")).toBe(true);
-
-        // hasLineup is derived from playerChart
-        expect(result.current.filteredFutureGames[0].hasLineup).toBe(true);
-        expect(result.current.filteredFutureGames[1].hasLineup).toBe(false);
-        expect(result.current.filteredFutureGames[2].hasLineup).toBe(false);
     });
 
     it("skips practices when determining nextGameIds per team", () => {
         getGamesUtils.default.mockReturnValue({
             futureGames: [
-                {
-                    $id: "p1",
-                    teamId: "team1",
-                    eventType: "practice",
-                },
-                {
-                    $id: "g1",
-                    teamId: "team1",
-                    eventType: "game",
-                },
+                { $id: "p1", teamId: "team1", eventType: "practice" },
+                { $id: "g1", teamId: "team1", eventType: "game" },
             ],
             pastGames: [],
         });

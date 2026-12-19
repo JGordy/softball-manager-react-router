@@ -2,33 +2,13 @@ import { useState, useMemo } from "react";
 import getGames from "@/utils/getGames";
 
 /**
- * Derives whether a game already has a saved lineup.
- * @param {Object} game - Game document
- * @returns {Object} Game object with boolean `hasLineup`
- */
-function withLineupStatus(game) {
-    return {
-        ...game,
-        hasLineup:
-            typeof game.hasLineup === "boolean"
-                ? game.hasLineup
-                : !!(
-                      game.playerChart &&
-                      game.playerChart !== "null" &&
-                      game.playerChart !== "[]"
-                  ),
-    };
-}
-
-/**
- * Hook to manage team filtering, game lists, attendance mapping, and next-game detection for /events.
+ * Hook to manage team filtering, game lists, and next-game detection for /events.
  *
  * @param {Object} params
  * @param {Object} params.teams - Object with `managing` and `playing` team arrays
- * @param {Array} [params.attendance] - User attendance records
  * @returns {Object} Derived events state and filter handlers
  */
-export function useEventsData({ teams, attendance = [] }) {
+export function useEventsData({ teams }) {
     const teamsData = useMemo(() => {
         return [
             ...(teams?.managing?.map((t) => ({ ...t, isManager: true })) || []),
@@ -46,24 +26,14 @@ export function useEventsData({ teams, attendance = [] }) {
         return map;
     }, [teamsData]);
 
-    const attendanceMap = useMemo(() => {
-        const map = {};
-        (attendance || []).forEach((item) => {
-            if (item?.gameId) {
-                map[item.gameId] = item.status;
-            }
-        });
-        return map;
-    }, [attendance]);
-
     const [filterId, setFilterId] = useState("all");
     const [showFilters, setShowFilters] = useState(false);
 
     const { futureGames, pastGames } = useMemo(() => {
         const split = getGames({ teams: teamsData });
         return {
-            futureGames: (split.futureGames || []).map(withLineupStatus),
-            pastGames: (split.pastGames || []).map(withLineupStatus),
+            futureGames: split.futureGames || [],
+            pastGames: split.pastGames || [],
         };
     }, [teamsData]);
 
@@ -101,7 +71,6 @@ export function useEventsData({ teams, attendance = [] }) {
     return {
         teamsData,
         teamsById,
-        attendanceMap,
         nextGameIds,
         filterId,
         showFilters,

@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { Container, Grid, Group, Stack, Title } from "@mantine/core";
 import { IconCalendarMonth, IconHistory } from "@tabler/icons-react";
 
 import UserHeader from "@/components/UserHeader";
 import AvailabilityPromptDrawer from "@/components/AvailabilityPromptDrawer";
+import useRsvpDrawer from "@/hooks/useRsvpDrawer";
 import EventsFilter from "./EventsFilter";
 import EventsGameList from "./EventsGameList";
 import { useEventsData } from "../hooks/useEventsData";
@@ -24,18 +24,15 @@ export default function DesktopEvents({
     user,
     userId,
 }) {
-    const [rsvpGame, setRsvpGame] = useState(null);
-    const [rsvpDrawerOpened, setRsvpDrawerOpened] = useState(false);
-
-    const handleRsvpClick = (game) => {
-        setRsvpGame(game);
-        setRsvpDrawerOpened(true);
-    };
+    const { attendanceMap, openRsvp, rsvpDrawerProps } = useRsvpDrawer({
+        attendance,
+        user,
+        userId,
+    });
 
     const {
         teamsData,
         teamsById,
-        attendanceMap,
         nextGameIds,
         filterId,
         onFilterChange,
@@ -44,7 +41,7 @@ export default function DesktopEvents({
         onCloseFilters,
         filteredFutureGames,
         filteredPastGames,
-    } = useEventsData({ teams, attendance });
+    } = useEventsData({ teams });
 
     return (
         <Container size="xl">
@@ -75,7 +72,7 @@ export default function DesktopEvents({
                             teamsById={teamsById}
                             attendanceMap={attendanceMap}
                             nextGameIds={nextGameIds}
-                            onRsvpClick={handleRsvpClick}
+                            onRsvpClick={openRsvp}
                             height="70vh"
                         />
                     </Stack>
@@ -100,17 +97,7 @@ export default function DesktopEvents({
                 </Grid.Col>
             </Grid>
 
-            <AvailabilityPromptDrawer
-                opened={rsvpDrawerOpened}
-                onClose={() => setRsvpDrawerOpened(false)}
-                game={rsvpGame}
-                player={user}
-                userId={userId}
-                teamId={rsvpGame?.teamId}
-                initialStatus={
-                    rsvpGame ? attendanceMap[rsvpGame.$id || rsvpGame.id] : null
-                }
-            />
+            <AvailabilityPromptDrawer {...rsvpDrawerProps} />
         </Container>
     );
 }

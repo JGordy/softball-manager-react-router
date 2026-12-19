@@ -1,26 +1,10 @@
-import { useMemo, useState } from "react";
 import { Box, Card, Center, ScrollArea, Text } from "@mantine/core";
 import { DateTime } from "luxon";
 
 import { UpcomingEventCard, MostRecentGameCard } from "@/components/EventCards";
 import AvailabilityPromptDrawer from "@/components/AvailabilityPromptDrawer";
 import useHydrated from "@/hooks/useHydrated";
-
-/**
- * Derives whether a game already has a saved lineup.
- * @param {Object} game - Game document
- * @returns {boolean}
- */
-function hasSavedLineup(game) {
-    if (typeof game.hasLineup === "boolean") {
-        return game.hasLineup;
-    }
-    return !!(
-        game.playerChart &&
-        game.playerChart !== "null" &&
-        game.playerChart !== "[]"
-    );
-}
+import useRsvpDrawer from "@/hooks/useRsvpDrawer";
 
 /**
  * GamesList - Renders a sorted list of upcoming and past games using EventCards.
@@ -53,18 +37,8 @@ export default function GamesList({
     softActions = true,
 }) {
     const isMounted = useHydrated();
-    const [rsvpGame, setRsvpGame] = useState(null);
-    const [rsvpDrawerOpened, setRsvpDrawerOpened] = useState(false);
-
-    const attendanceMap = useMemo(() => {
-        const map = {};
-        (attendance || []).forEach((item) => {
-            if (item?.gameId) {
-                map[item.gameId] = item.status;
-            }
-        });
-        return map;
-    }, [attendance]);
+    const { attendanceMap, effectiveUserId, openRsvp, rsvpDrawerProps } =
+        useRsvpDrawer({ attendance, user, userId });
 
     if (!games.length) {
         return (
@@ -96,13 +70,11 @@ export default function GamesList({
             if (isPastA && !isPastB) return 1;
             if (!isPastA && isPastB) return -1;
 
-            // If both are past, sort descending (most recent first)
             if (isPastA && isPastB) {
                 return dateB - dateA;
             }
         }
 
-        // Both are future (or pre-mount deterministic order), sort by sortOrder
         if (sortOrder === "dsc") return dateB.toMillis() - dateA.toMillis();
         return dateA.toMillis() - dateB.toMillis();
     });
@@ -116,16 +88,9 @@ export default function GamesList({
         return dt.startOf("day") < today.startOf("day");
     };
 
-    const nextUpcomingGame = sortedGames.find(
+    const nextUpcomingGameId = sortedGames.find(
         (g) => g.eventType !== "practice" && !checkIsPast(g),
-    );
-    const nextUpcomingGameId = nextUpcomingGame?.$id;
-
-    const effectiveUserId = userId || user?.$id;
-    const handleRsvpClick = (game) => {
-        setRsvpGame(game);
-        setRsvpDrawerOpened(true);
-    };
+    )?.$id;
 
     const content = (
         <Box pt={4} pb={24} px={4}>
@@ -134,7 +99,6 @@ export default function GamesList({
                     ...game,
                     primaryColor: game.primaryColor || primaryColor,
                     teamName: game.teamName || teamName,
-                    hasLineup: hasSavedLineup(game),
                 };
                 const activeTeam = {
                     $id: game.teamId,
@@ -164,7 +128,7 @@ export default function GamesList({
                         showPrimaryActions={game.$id === nextUpcomingGameId}
                         showTeamColor={showTeamColor}
                         softActions={softActions}
-                        onRsvpClick={() => handleRsvpClick(enrichedGame)}
+                        onRsvpClick={() => openRsvp(enrichedGame)}
                     />
                 );
             })}
@@ -180,17 +144,7 @@ export default function GamesList({
             )}
 
             {effectiveUserId && (
-                <AvailabilityPromptDrawer
-                    opened={rsvpDrawerOpened}
-                    onClose={() => setRsvpDrawerOpened(false)}
-                    game={rsvpGame}
-                    player={user}
-                    userId={effectiveUserId}
-                    teamId={rsvpGame?.teamId}
-                    initialStatus={
-                        rsvpGame ? attendanceMap[rsvpGame.$id] : null
-                    }
-                />
+                <AvailabilityPromptDrawer {...rsvpDrawerProps} />
             )}
         </>
     );
