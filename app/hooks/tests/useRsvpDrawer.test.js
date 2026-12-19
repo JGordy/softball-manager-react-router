@@ -52,4 +52,22 @@ describe("useRsvpDrawer Hook", () => {
             teamId: "team-1",
         });
     });
+
+    it("supports game.id fallback and fallbackTeamId when rsvpGame.teamId is absent", () => {
+        const { result } = renderHook(() =>
+            useRsvpDrawer({
+                attendance,
+                user: { $id: "user-from-obj" },
+                fallbackTeamId: "team-fallback",
+            }),
+        );
+
+        act(() => {
+            result.current.openRsvp({ id: "g2" });
+        });
+
+        expect(result.current.rsvpDrawerProps.userId).toBe("user-from-obj");
+        expect(result.current.rsvpDrawerProps.teamId).toBe("team-fallback");
+        expect(result.current.rsvpDrawerProps.initialStatus).toBe("tentative");
+    });
 });

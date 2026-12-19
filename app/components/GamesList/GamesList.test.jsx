@@ -9,6 +9,8 @@ jest.mock("@/components/EventCards", () => ({
         game,
         activeTeam,
         showPrimaryActions,
+        attendanceStatus,
+        onRsvpClick,
     }) {
         return (
             <div
@@ -17,6 +19,11 @@ jest.mock("@/components/EventCards", () => ({
                 data-primarycolor={
                     game.primaryColor || activeTeam?.primaryColor
                 }
+                data-teamname={activeTeam?.name || ""}
+                data-teamid={activeTeam?.$id || ""}
+                data-ismanager={String(!!activeTeam?.isManager)}
+                data-attendance={attendanceStatus || ""}
+                data-has-rsvp={String(typeof onRsvpClick === "function")}
                 data-primary-actions={String(!!showPrimaryActions)}
             >
                 {game.opponent} - {game.gameDate}
@@ -132,5 +139,44 @@ describe("GamesList Component", () => {
         expect(cards[1]).toHaveTextContent("Future Game 1");
         expect(cards[2]).toHaveTextContent("Today Game");
         expect(cards[3]).toHaveTextContent("Past Game");
+    });
+
+    it("forwards teamName, teamId, isManager, attendance, and skips practice for nextUpcomingGameId", () => {
+        const listWithPractice = [
+            {
+                $id: "p1",
+                opponent: "Practice",
+                eventType: "practice",
+                gameDate: "2023-06-16T10:00:00.000Z",
+                timeZone: "UTC",
+            },
+            {
+                $id: "g2",
+                opponent: "Real Game",
+                eventType: "game",
+                gameDate: "2023-06-18T10:00:00.000Z",
+                timeZone: "UTC",
+            },
+        ];
+
+        render(
+            <GamesList
+                games={listWithPractice}
+                teamName="Sliders"
+                teamId="team-99"
+                isManager
+                attendance={[{ gameId: "g2", status: "accepted" }]}
+                userId="u1"
+            />,
+        );
+
+        const cards = screen.getAllByTestId("game-card");
+        expect(cards[0]).toHaveAttribute("data-primary-actions", "false");
+        expect(cards[1]).toHaveAttribute("data-primary-actions", "true");
+        expect(cards[1]).toHaveAttribute("data-teamname", "Sliders");
+        expect(cards[1]).toHaveAttribute("data-teamid", "team-99");
+        expect(cards[1]).toHaveAttribute("data-ismanager", "true");
+        expect(cards[1]).toHaveAttribute("data-attendance", "accepted");
+        expect(cards[1]).toHaveAttribute("data-has-rsvp", "true");
     });
 });

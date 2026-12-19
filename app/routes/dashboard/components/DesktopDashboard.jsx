@@ -109,7 +109,11 @@ export default function DesktopDashboard({
                                             }
                                             showTeamColor
                                             softActions
-                                            onRsvpClick={() => openRsvp(game)}
+                                            onRsvpClick={
+                                                effectiveUserId
+                                                    ? () => openRsvp(game)
+                                                    : undefined
+                                            }
                                         />
                                     ))}
                                 </SimpleGrid>

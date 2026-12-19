@@ -12,6 +12,7 @@ import useRsvpDrawer from "@/hooks/useRsvpDrawer";
  * @param {Object} props
  * @param {Array} props.games - List of game documents
  * @param {string} [props.primaryColor] - Team primary branding color
+ * @param {string} [props.teamId] - Fallback team ID when not attached to each game
  * @param {string} [props.teamName] - Team name fallback when not attached to each game
  * @param {boolean} [props.isManager=false] - Whether current user manages the team
  * @param {Array} [props.attendance=[]] - Current user's attendance records
@@ -26,6 +27,7 @@ import useRsvpDrawer from "@/hooks/useRsvpDrawer";
 export default function GamesList({
     games = [],
     primaryColor,
+    teamId,
     teamName,
     isManager = false,
     attendance = [],
@@ -38,7 +40,7 @@ export default function GamesList({
 }) {
     const isMounted = useHydrated();
     const { attendanceMap, effectiveUserId, openRsvp, rsvpDrawerProps } =
-        useRsvpDrawer({ attendance, user, userId });
+        useRsvpDrawer({ attendance, user, userId, fallbackTeamId: teamId });
 
     if (!games.length) {
         return (
@@ -50,11 +52,11 @@ export default function GamesList({
         );
     }
 
-    const today = isMounted ? DateTime.local() : null;
+    const refNow = isMounted ? DateTime.local() : DateTime.utc();
 
     const sortedGames = [...games].sort((a, b) => {
-        const zoneA = a.timeZone || today?.zoneName || "UTC";
-        const zoneB = b.timeZone || today?.zoneName || "UTC";
+        const zoneA = a.timeZone || (isMounted ? refNow.zoneName : "UTC");
+        const zoneB = b.timeZone || (isMounted ? refNow.zoneName : "UTC");
 
         const dateA = DateTime.fromISO(a.gameDate, { zone: "utc" }).setZone(
             zoneA,
@@ -63,16 +65,14 @@ export default function GamesList({
             zoneB,
         );
 
-        if (today) {
-            const isPastA = dateA.startOf("day") < today.startOf("day");
-            const isPastB = dateB.startOf("day") < today.startOf("day");
+        const isPastA = dateA.startOf("day") < refNow.startOf("day");
+        const isPastB = dateB.startOf("day") < refNow.startOf("day");
 
-            if (isPastA && !isPastB) return 1;
-            if (!isPastA && isPastB) return -1;
+        if (isPastA && !isPastB) return 1;
+        if (!isPastA && isPastB) return -1;
 
-            if (isPastA && isPastB) {
-                return dateB - dateA;
-            }
+        if (isPastA && isPastB) {
+            return dateB - dateA;
         }
 
         if (sortOrder === "dsc") return dateB.toMillis() - dateA.toMillis();
@@ -80,12 +80,11 @@ export default function GamesList({
     });
 
     const checkIsPast = (game) => {
-        if (!today) return false;
-        const zone = game.timeZone || today.zoneName || "UTC";
+        const zone = game.timeZone || (isMounted ? refNow.zoneName : "UTC");
         const dt = DateTime.fromISO(game.gameDate, { zone: "utc" }).setZone(
             zone,
         );
-        return dt.startOf("day") < today.startOf("day");
+        return dt.startOf("day") < refNow.startOf("day");
     };
 
     const nextUpcomingGameId = sortedGames.find(
@@ -99,9 +98,10 @@ export default function GamesList({
                     ...game,
                     primaryColor: game.primaryColor || primaryColor,
                     teamName: game.teamName || teamName,
+                    teamId: game.teamId || teamId,
                 };
                 const activeTeam = {
-                    $id: game.teamId,
+                    $id: enrichedGame.teamId,
                     name: enrichedGame.teamName,
                     primaryColor: enrichedGame.primaryColor,
                     isManager,
@@ -128,7 +128,11 @@ export default function GamesList({
                         showPrimaryActions={game.$id === nextUpcomingGameId}
                         showTeamColor={showTeamColor}
                         softActions={softActions}
-                        onRsvpClick={() => openRsvp(enrichedGame)}
+                        onRsvpClick={
+                            effectiveUserId
+                                ? () => openRsvp(enrichedGame)
+                                : undefined
+                        }
                     />
                 );
             })}

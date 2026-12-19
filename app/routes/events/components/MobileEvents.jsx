@@ -20,11 +20,12 @@ import { useEventsData } from "../hooks/useEventsData";
  * @returns {JSX.Element}
  */
 export default function MobileEvents({ teams, attendance = [], user, userId }) {
-    const { attendanceMap, openRsvp, rsvpDrawerProps } = useRsvpDrawer({
-        attendance,
-        user,
-        userId,
-    });
+    const { attendanceMap, effectiveUserId, openRsvp, rsvpDrawerProps } =
+        useRsvpDrawer({
+            attendance,
+            user,
+            userId,
+        });
 
     const {
         teamsData,
@@ -74,7 +75,7 @@ export default function MobileEvents({ teams, attendance = [], user, userId }) {
                         teamsById={teamsById}
                         attendanceMap={attendanceMap}
                         nextGameIds={nextGameIds}
-                        onRsvpClick={openRsvp}
+                        onRsvpClick={effectiveUserId ? openRsvp : undefined}
                         height="65vh"
                     />
                 </Tabs.Panel>
@@ -88,7 +89,9 @@ export default function MobileEvents({ teams, attendance = [], user, userId }) {
                 </Tabs.Panel>
             </TabsWrapper>
 
-            <AvailabilityPromptDrawer {...rsvpDrawerProps} />
+            {effectiveUserId && (
+                <AvailabilityPromptDrawer {...rsvpDrawerProps} />
+            )}
         </Container>
     );
 }

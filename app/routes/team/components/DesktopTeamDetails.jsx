@@ -119,7 +119,11 @@ export default function DesktopTeamDetails({
                                             }
                                             showTeamColor
                                             softActions
-                                            onRsvpClick={() => openRsvp(game)}
+                                            onRsvpClick={
+                                                effectiveUserId
+                                                    ? () => openRsvp(game)
+                                                    : undefined
+                                            }
                                         />
                                     ))}
                                 </Box>

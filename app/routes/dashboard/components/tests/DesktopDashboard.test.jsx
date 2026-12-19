@@ -8,6 +8,7 @@ import * as dateTimeUtils from "@/utils/dateTime";
 
 jest.mock("@/utils/getGames");
 jest.mock("@/utils/dateTime");
+jest.mock("@/components/AvailabilityPromptDrawer", () => () => null);
 
 describe("DesktopDashboard Component", () => {
     const mockTeamList = [
@@ -42,6 +43,7 @@ describe("DesktopDashboard Component", () => {
                     activeTeamId={activeTeamId}
                     setActiveTeamId={setActiveTeamId}
                     openAddTeamModal={openAddTeamModal}
+                    userId="user-1"
                 />
             </MemoryRouter>
         );

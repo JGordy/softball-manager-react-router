@@ -223,6 +223,7 @@ export default function DesktopSeasonDetails({
                             <GamesList
                                 games={upcomingGames}
                                 primaryColor={primaryColor}
+                                teamId={season.teamId}
                                 teamName={teamName}
                                 isManager={isManager}
                                 attendance={attendance}
@@ -233,6 +234,7 @@ export default function DesktopSeasonDetails({
                             <GamesList
                                 games={pastGames}
                                 primaryColor={primaryColor}
+                                teamId={season.teamId}
                                 teamName={teamName}
                                 isManager={isManager}
                                 attendance={attendance}

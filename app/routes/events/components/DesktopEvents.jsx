@@ -24,11 +24,12 @@ export default function DesktopEvents({
     user,
     userId,
 }) {
-    const { attendanceMap, openRsvp, rsvpDrawerProps } = useRsvpDrawer({
-        attendance,
-        user,
-        userId,
-    });
+    const { attendanceMap, effectiveUserId, openRsvp, rsvpDrawerProps } =
+        useRsvpDrawer({
+            attendance,
+            user,
+            userId,
+        });
 
     const {
         teamsData,
@@ -72,7 +73,7 @@ export default function DesktopEvents({
                             teamsById={teamsById}
                             attendanceMap={attendanceMap}
                             nextGameIds={nextGameIds}
-                            onRsvpClick={openRsvp}
+                            onRsvpClick={effectiveUserId ? openRsvp : undefined}
                             height="70vh"
                         />
                     </Stack>
@@ -97,7 +98,9 @@ export default function DesktopEvents({
                 </Grid.Col>
             </Grid>
 
-            <AvailabilityPromptDrawer {...rsvpDrawerProps} />
+            {effectiveUserId && (
+                <AvailabilityPromptDrawer {...rsvpDrawerProps} />
+            )}
         </Container>
     );
 }

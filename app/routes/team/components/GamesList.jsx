@@ -64,6 +64,7 @@ function findSeasonWithGames(seasons, today) {
 export default function GamesListContainer({
     seasons,
     primaryColor,
+    teamId,
     teamName,
     managerView = false,
     attendance = [],
@@ -85,6 +86,7 @@ export default function GamesListContainer({
                 games={sortedGames}
                 height="55vh"
                 primaryColor={primaryColor}
+                teamId={teamId}
                 teamName={teamName}
                 isManager={managerView}
                 attendance={attendance}

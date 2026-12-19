@@ -177,6 +177,7 @@ export default function MobileSeasonDetails({
                     <GamesList
                         games={season.games}
                         primaryColor={primaryColor}
+                        teamId={season.teamId}
                         teamName={teamName}
                         isManager={isManager}
                         attendance={attendance}
