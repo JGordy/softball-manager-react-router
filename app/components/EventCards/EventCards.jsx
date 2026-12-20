@@ -8,6 +8,7 @@ import {
     Group,
     Text,
     Tooltip,
+    UnstyledButton,
     VisuallyHidden,
 } from "@mantine/core";
 import { showNotification } from "@/utils/showNotification";
@@ -47,9 +48,9 @@ function getMatchupTitle(game, activeTeam) {
  * @param {string} dateIso - ISO date string
  * @param {string} [zone] - Optional timezone
  * @param {boolean} [isMounted=true] - Whether component has hydrated on client
- * @returns {{ shortDate: string, formattedDate: string, shortTime: string, daysUntil: number, isLive: boolean }}
+ * @returns {{ shortDate: string, formattedDate: string, medDate: string, shortTime: string, daysUntil: number, isLive: boolean }}
  */
-function parseGameDateTime(dateIso, zone, isMounted = true) {
+export function parseGameDateTime(dateIso, zone, isMounted = true) {
     const targetZone = zone || (isMounted ? undefined : "UTC");
     const dt = DateTime.fromISO(dateIso, { zone: "utc" }).setZone(targetZone);
     const now = DateTime.local().setZone(targetZone);
@@ -58,6 +59,7 @@ function parseGameDateTime(dateIso, zone, isMounted = true) {
         return {
             shortDate: "",
             formattedDate: "",
+            medDate: "",
             shortTime: "",
             daysUntil: 0,
             isLive: false,
@@ -75,6 +77,7 @@ function parseGameDateTime(dateIso, zone, isMounted = true) {
     return {
         shortDate: dt.toFormat("M/d"),
         formattedDate: dt.toFormat("EEE, MMM d"),
+        medDate: dt.toLocaleString(DateTime.DATE_MED),
         shortTime: dt.toLocaleString(DateTime.TIME_SIMPLE),
         daysUntil,
         isLive,
@@ -106,22 +109,29 @@ function getCardStyleProps({ game, activeTeam, showTeamColor, softActions }) {
 }
 
 /**
- * Shared card layout shell for upcoming and past event cards.
+ * Shared card layout shell for upcoming, past, and profile stats event cards.
  * @param {Object} params
- * @param {string} params.gameId - Event document ID
+ * @param {string} [params.gameId] - Event document ID for Link navigation
  * @param {string} params.matchupTitle - Standardized matchup title
+ * @param {() => void} [params.onClick] - Optional click handler (renders button overlay instead of Link)
+ * @param {string} [params.overlayLabel] - Accessible label for the overlay link/button
  * @param {JSX.Element} params.headerLeft - Left header badge
  * @param {JSX.Element|null} params.headerRight - Right header badge
  * @param {JSX.Element|null} params.actions - Floating bottom-right action bar content
  * @returns {JSX.Element}
  */
-function EventCardShell({
+export function EventCardShell({
     gameId,
     matchupTitle,
+    onClick,
+    overlayLabel,
     headerLeft,
     headerRight,
     actions,
 }) {
+    const label = overlayLabel || `View details for ${matchupTitle}`;
+    const hasButtonOverlay = typeof onClick === "function";
+
     return (
         <Card
             radius={28}
@@ -130,13 +140,27 @@ function EventCardShell({
             mb={actions ? 28 : "md"}
             withBorder
             className={classes.eventCard}
-            style={{ overflow: "visible" }}
+            style={{
+                overflow: "visible",
+                cursor: hasButtonOverlay || gameId ? "pointer" : "default",
+            }}
         >
-            <Link
-                to={`/events/${gameId}`}
-                className={classes.cardOverlayLink}
-                aria-label={`View details for ${matchupTitle}`}
-            />
+            {hasButtonOverlay ? (
+                <UnstyledButton
+                    type="button"
+                    onClick={onClick}
+                    className={classes.cardOverlayLink}
+                    aria-label={label}
+                />
+            ) : (
+                gameId && (
+                    <Link
+                        to={`/events/${gameId}`}
+                        className={classes.cardOverlayLink}
+                        aria-label={label}
+                    />
+                )
+            )}
 
             <Group
                 justify="space-between"
@@ -170,14 +194,13 @@ function EventCardShell({
 }
 
 /**
- * Renders the date/time pill with optional team color tinting.
+ * Renders a date/time pill with optional team color tinting.
  * @param {Object} params
- * @param {string} params.formattedDate - Formatted date string
- * @param {string} params.shortTime - Formatted time string
- * @param {string|null} params.teamColor - Optional team branding color
+ * @param {string} params.label - Formatted date/time text
+ * @param {string|null} [params.teamColor] - Optional team branding color
  * @returns {JSX.Element}
  */
-function DateTimeBadge({ formattedDate, shortTime, teamColor }) {
+export function DateTimeBadge({ label, teamColor }) {
     return (
         <Badge
             variant={teamColor ? "filled" : "default"}
@@ -188,7 +211,7 @@ function DateTimeBadge({ formattedDate, shortTime, teamColor }) {
             fw={700}
             leftSection={<IconCalendar size={13} stroke={2} />}
         >
-            {formattedDate} • {shortTime}
+            {label}
         </Badge>
     );
 }
@@ -397,8 +420,7 @@ export function UpcomingEventCard({
             }
             headerRight={
                 <DateTimeBadge
-                    formattedDate={formattedDate}
-                    shortTime={shortTime}
+                    label={`${formattedDate} • ${shortTime}`}
                     teamColor={teamColor}
                 />
             }
@@ -537,8 +559,7 @@ export function MostRecentGameCard({
             matchupTitle={matchupTitle}
             headerLeft={
                 <DateTimeBadge
-                    formattedDate={formattedDate}
-                    shortTime={shortTime}
+                    label={`${formattedDate} • ${shortTime}`}
                     teamColor={teamColor}
                 />
             }
