@@ -1,13 +1,34 @@
-import { Badge, Card, Group, Text, UnstyledButton } from "@mantine/core";
-import { DateTime } from "luxon";
+import { ActionIcon, Badge, Group, Text } from "@mantine/core";
+import { IconChartBar } from "@tabler/icons-react";
 
+import {
+    EventCardShell,
+    DateTimeBadge,
+    parseGameDateTime,
+} from "@/components/EventCards";
+import cardClasses from "@/components/EventCards/EventCards.module.css";
+import useHydrated from "@/hooks/useHydrated";
 import { calculatePlayerStats } from "@/utils/stats";
 
+/**
+ * GameStatsCard - Profile page game stats card styled to match unified EventCards.
+ *
+ * @param {Object} props
+ * @param {Object} props.game - Game document with nested team metadata
+ * @param {Array} [props.logs=[]] - Game log entries for this game
+ * @param {() => void} [props.onClick] - Callback to open the game stats detail drawer
+ * @param {string} props.userId - Player user ID
+ * @returns {JSX.Element|null}
+ */
 export default function GameStatsCard({ game, logs = [], onClick, userId }) {
-    // 1. Calculate base stats for the user
+    const isMounted = useHydrated();
+    if (!game) return null;
+
     const stats = calculatePlayerStats(logs, userId);
-    const date = DateTime.fromISO(game.gameDate).toLocaleString(
-        DateTime.DATE_MED,
+    const { medDate } = parseGameDateTime(
+        game.gameDate,
+        game.timeZone,
+        isMounted,
     );
 
     const relevantHits = [];
@@ -18,56 +39,85 @@ export default function GameStatsCard({ game, logs = [], onClick, userId }) {
     const extrasText =
         relevantHits.length > 0 ? `[${relevantHits.join(", ")}]` : "";
 
+    const teamName = game.team?.displayName || game.team?.name || "Team";
+    const teamColor = game.team?.primaryColor || null;
+    const matchupTitle = `${teamName} ${game.isHomeGame === false ? "@" : "vs"} ${game.opponent || "Opponent"}`;
+    const hasClickHandler = typeof onClick === "function";
+
+    const hasFloatingItems = stats.runs > 0 || stats.rbi > 0 || hasClickHandler;
+
+    const actions = hasFloatingItems ? (
+        <>
+            {stats.runs > 0 && (
+                <Badge
+                    variant="light"
+                    color="blue"
+                    size="md"
+                    h={36}
+                    px="md"
+                    radius="xl"
+                    fw={800}
+                    className={`${cardClasses.actionPill} ${cardClasses.softBadgePill}`}
+                >
+                    {stats.runs} {stats.runs === 1 ? "Run" : "Runs"}
+                </Badge>
+            )}
+            {stats.rbi > 0 && (
+                <Badge
+                    variant="filled"
+                    color="blue"
+                    size="md"
+                    h={36}
+                    px="md"
+                    radius="xl"
+                    fw={800}
+                    className={cardClasses.actionPill}
+                >
+                    {stats.rbi} RBI
+                </Badge>
+            )}
+            {hasClickHandler && (
+                <ActionIcon
+                    component="span"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    variant="light"
+                    color="lime"
+                    radius="xl"
+                    size={36}
+                    className={`${cardClasses.actionCircle} ${cardClasses.softActionCircle}`}
+                >
+                    <IconChartBar size={17} stroke={2.5} />
+                </ActionIcon>
+            )}
+        </>
+    ) : null;
+
     return (
-        <UnstyledButton onClick={onClick} style={{ width: "100%" }}>
-            <Card radius="md" py="xs">
-                <Group justify="space-between" mb="xs">
-                    <Text fw={700} size="md">
-                        {game.team.displayName || game.team.name} vs{" "}
-                        {game.opponent || "Opponent"}
-                    </Text>
-                    <Text size="sm" c="dimmed">
-                        {date}
-                    </Text>
-                </Group>
-
-                <Group align="center" justify="space-between">
-                    <Group>
-                        <Text fw={700} size="lg">
-                            {stats.hits}/{stats.ab}
+        <EventCardShell
+            matchupTitle={matchupTitle}
+            onClick={onClick}
+            overlayLabel={`View stats for ${matchupTitle}`}
+            headerLeft={
+                medDate ? (
+                    <DateTimeBadge label={medDate} teamColor={teamColor} />
+                ) : (
+                    <span />
+                )
+            }
+            headerRight={
+                <Group gap={6}>
+                    {extrasText && (
+                        <Text size="sm" fw={600} c="dimmed">
+                            {extrasText}
                         </Text>
-
-                        {extrasText && (
-                            <Text size="md" fw={500} c="dimmed">
-                                {extrasText}
-                            </Text>
-                        )}
-                    </Group>
-
-                    <Group gap="xs">
-                        {stats.runs > 0 && (
-                            <Badge
-                                variant="light"
-                                color="blue"
-                                size="md"
-                                radius="xl"
-                            >
-                                {stats.runs} {stats.runs === 1 ? "Run" : "Runs"}
-                            </Badge>
-                        )}
-                        {stats.rbi > 0 && (
-                            <Badge
-                                variant="filled"
-                                color="blue"
-                                size="md"
-                                radius="xl"
-                            >
-                                {stats.rbi} RBI
-                            </Badge>
-                        )}
-                    </Group>
+                    )}
+                    <Badge variant="default" radius="xl" size="md" fw={800}>
+                        {stats.hits}/{stats.ab}
+                    </Badge>
                 </Group>
-            </Card>
-        </UnstyledButton>
+            }
+            actions={actions}
+        />
     );
 }
