@@ -1,18 +1,14 @@
-import {
-    ActionIcon,
-    Badge,
-    Box,
-    Card,
-    Group,
-    Text,
-    Tooltip,
-    UnstyledButton,
-} from "@mantine/core";
-import { IconCalendar, IconChartBar } from "@tabler/icons-react";
-import { DateTime } from "luxon";
+import { ActionIcon, Badge, Group, Text } from "@mantine/core";
+import { IconChartBar } from "@tabler/icons-react";
 
-import { calculatePlayerStats } from "@/utils/stats";
+import {
+    EventCardShell,
+    DateTimeBadge,
+    parseGameDateTime,
+} from "@/components/EventCards";
 import cardClasses from "@/components/EventCards/EventCards.module.css";
+import useHydrated from "@/hooks/useHydrated";
+import { calculatePlayerStats } from "@/utils/stats";
 
 /**
  * GameStatsCard - Profile page game stats card styled to match unified EventCards.
@@ -22,12 +18,17 @@ import cardClasses from "@/components/EventCards/EventCards.module.css";
  * @param {Array} [props.logs=[]] - Game log entries for this game
  * @param {() => void} [props.onClick] - Callback to open the game stats detail drawer
  * @param {string} props.userId - Player user ID
- * @returns {JSX.Element}
+ * @returns {JSX.Element|null}
  */
 export default function GameStatsCard({ game, logs = [], onClick, userId }) {
+    const isMounted = useHydrated();
+    if (!game) return null;
+
     const stats = calculatePlayerStats(logs, userId);
-    const date = DateTime.fromISO(game.gameDate).toLocaleString(
-        DateTime.DATE_MED,
+    const { medDate } = parseGameDateTime(
+        game.gameDate,
+        game.timeZone,
+        isMounted,
     );
 
     const relevantHits = [];
@@ -41,42 +42,66 @@ export default function GameStatsCard({ game, logs = [], onClick, userId }) {
     const teamName = game.team?.displayName || game.team?.name || "Team";
     const teamColor = game.team?.primaryColor || null;
     const matchupTitle = `${teamName} ${game.isHomeGame === false ? "@" : "vs"} ${game.opponent || "Opponent"}`;
+    const hasClickHandler = typeof onClick === "function";
+
+    const hasFloatingItems = stats.runs > 0 || stats.rbi > 0 || hasClickHandler;
+
+    const actions = hasFloatingItems ? (
+        <>
+            {stats.runs > 0 && (
+                <Badge
+                    variant="light"
+                    color="blue"
+                    size="md"
+                    radius="xl"
+                    fw={800}
+                    className={`${cardClasses.actionPill} ${cardClasses.softBadgePill}`}
+                >
+                    {stats.runs} {stats.runs === 1 ? "Run" : "Runs"}
+                </Badge>
+            )}
+            {stats.rbi > 0 && (
+                <Badge
+                    variant="filled"
+                    color="blue"
+                    size="md"
+                    radius="xl"
+                    fw={800}
+                    className={cardClasses.actionPill}
+                >
+                    {stats.rbi} RBI
+                </Badge>
+            )}
+            {hasClickHandler && (
+                <ActionIcon
+                    component="span"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    variant="light"
+                    color="lime"
+                    radius="xl"
+                    size={36}
+                    className={`${cardClasses.actionCircle} ${cardClasses.softActionCircle}`}
+                >
+                    <IconChartBar size={17} stroke={2.5} />
+                </ActionIcon>
+            )}
+        </>
+    ) : null;
 
     return (
-        <Card
-            radius={28}
-            p="lg"
-            pb={32}
-            mb={28}
-            withBorder
-            className={cardClasses.eventCard}
-            style={{ overflow: "visible" }}
-        >
-            <UnstyledButton
-                type="button"
-                onClick={onClick}
-                className={cardClasses.cardOverlayLink}
-                aria-label={`View stats for ${matchupTitle}`}
-            />
-
-            {/* Header: Team-colored Date pill and Hits/AB summary */}
-            <Group
-                justify="space-between"
-                align="center"
-                className={cardClasses.cardContent}
-            >
-                <Badge
-                    variant={teamColor ? "filled" : "default"}
-                    color={teamColor || undefined}
-                    autoContrast={!!teamColor}
-                    radius="xl"
-                    size="md"
-                    fw={700}
-                    leftSection={<IconCalendar size={13} stroke={2} />}
-                >
-                    {date}
-                </Badge>
-
+        <EventCardShell
+            matchupTitle={matchupTitle}
+            onClick={onClick}
+            overlayLabel={`View stats for ${matchupTitle}`}
+            headerLeft={
+                medDate ? (
+                    <DateTimeBadge label={medDate} teamColor={teamColor} />
+                ) : (
+                    <span />
+                )
+            }
+            headerRight={
                 <Group gap={6}>
                     {extrasText && (
                         <Text size="sm" fw={600} c="dimmed">
@@ -87,74 +112,8 @@ export default function GameStatsCard({ game, logs = [], onClick, userId }) {
                         {stats.hits}/{stats.ab}
                     </Badge>
                 </Group>
-            </Group>
-
-            {/* Matchup row */}
-            <Box mt={4} mb={6} className={cardClasses.cardContent}>
-                <Text fw={700} size="md" lineClamp={1}>
-                    {matchupTitle}
-                </Text>
-            </Box>
-
-            {/* Floating bottom-right Runs / RBI badges + Details drawer trigger */}
-            <Group
-                className={cardClasses.actionBar}
-                pos="absolute"
-                bottom={-18}
-                right={16}
-                gap={8}
-                style={{ zIndex: 10 }}
-            >
-                {stats.runs > 0 && (
-                    <Badge
-                        variant="light"
-                        color="blue"
-                        size="md"
-                        radius="xl"
-                        fw={800}
-                        className={`${cardClasses.actionPill} ${cardClasses.softBadgePill}`}
-                        style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            pointerEvents: "none",
-                        }}
-                    >
-                        {stats.runs} {stats.runs === 1 ? "Run" : "Runs"}
-                    </Badge>
-                )}
-                {stats.rbi > 0 && (
-                    <Badge
-                        variant="filled"
-                        color="blue"
-                        size="md"
-                        radius="xl"
-                        fw={800}
-                        className={cardClasses.actionPill}
-                        style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            pointerEvents: "none",
-                        }}
-                    >
-                        {stats.rbi} RBI
-                    </Badge>
-                )}
-
-                <Tooltip label="View Game Stats" withArrow>
-                    <ActionIcon
-                        type="button"
-                        onClick={onClick}
-                        variant="light"
-                        color="lime"
-                        radius="xl"
-                        size={36}
-                        className={`${cardClasses.actionCircle} ${cardClasses.softActionCircle}`}
-                        aria-label={`Open stats details for ${matchupTitle}`}
-                    >
-                        <IconChartBar size={17} stroke={2.5} />
-                    </ActionIcon>
-                </Tooltip>
-            </Group>
-        </Card>
+            }
+            actions={actions}
+        />
     );
 }
